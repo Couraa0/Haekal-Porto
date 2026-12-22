@@ -40,7 +40,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       {children}
       <div
         aria-live="polite"
-        className="fixed bottom-5 right-5 z-[100] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2.5rem)] pointer-events-none"
+        className="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-5 sm:right-5 z-[100] flex flex-col gap-2.5 sm:w-full sm:max-w-sm pointer-events-none"
       >
         <AnimatePresence>
           {toasts.map((toast) => {
@@ -54,7 +54,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.96 }}
                 transition={{ duration: 0.2 }}
-                className={`pointer-events-auto flex items-start gap-3 rounded-xl border bg-white p-4 shadow-lg ${
+                className={`pointer-events-auto flex items-start gap-3 rounded-2xl border bg-white p-3.5 sm:p-4 shadow-lg ${
                   isSuccess
                     ? 'border-emerald-200'
                     : isError
@@ -72,9 +72,9 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-slate-900">{toast.title}</p>
+                  <p className="text-sm font-bold text-slate-900">{toast.title}</p>
                   {toast.description && (
-                    <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">
+                    <p className="mt-0.5 text-xs text-slate-600 leading-relaxed break-words">
                       {toast.description}
                     </p>
                   )}

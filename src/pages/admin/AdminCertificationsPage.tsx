@@ -1,20 +1,28 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
-  Award,
+  BadgeCheck,
+  Calendar,
   Edit3,
   ExternalLink,
+  Eye,
   Loader2,
   Plus,
   Save,
+  ShieldCheck,
   Trash2,
-  X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { CertificationItem } from '../../types/database';
 import { useToast } from '../../contexts/ToastContext';
 import { FileUploader } from '../../components/ui/FileUploader';
+import {
+  ADMIN_INPUT_CLASS,
+  ADMIN_LABEL_CLASS,
+  AdminModal,
+  AdminSearchInput,
+} from '../../components/admin/AdminUI';
 
 interface CertForm {
   id?: string;
@@ -31,7 +39,10 @@ export const AdminCertificationsPage: React.FC = () => {
   const { showToast } = useToast();
   const [items, setItems] = useState<CertificationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
+  // View & Edit Modal states
+  const [viewCert, setViewCert] = useState<CertificationItem | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<CertForm>({
     name: '',
@@ -66,6 +77,18 @@ export const AdminCertificationsPage: React.FC = () => {
     loadCerts();
   }, [loadCerts]);
 
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.issuer.toLowerCase().includes(q) ||
+        c.issue_year.toLowerCase().includes(q) ||
+        c.credential_id.toLowerCase().includes(q)
+    );
+  }, [items, searchQuery]);
+
   const openCreateModal = () => {
     const nextOrder =
       items.length > 0 ? Math.max(...items.map((c) => c.sort_order)) + 1 : 1;
@@ -82,6 +105,7 @@ export const AdminCertificationsPage: React.FC = () => {
   };
 
   const openEditModal = (cert: CertificationItem) => {
+    setViewCert(null);
     setForm({
       id: cert.id,
       name: cert.name,
@@ -138,13 +162,15 @@ export const AdminCertificationsPage: React.FC = () => {
       showToast('error', 'Gagal menghapus', error.message);
       return;
     }
+    if (viewCert?.id === cert.id) setViewCert(null);
     showToast('success', 'Sertifikasi dihapus');
     await loadCerts();
   };
 
-  const handleMove = async (index: number, dir: -1 | 1) => {
+  const handleMove = async (cert: CertificationItem, dir: -1 | 1) => {
+    const index = items.findIndex((c) => c.id === cert.id);
     const targetIdx = index + dir;
-    if (targetIdx < 0 || targetIdx >= items.length) return;
+    if (index < 0 || targetIdx < 0 || targetIdx >= items.length) return;
     const curr = items[index];
     const swap = items[targetIdx];
 
@@ -164,243 +190,438 @@ export const AdminCertificationsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 pb-12">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-card">
-        <div>
-          <h2 className="text-xl font-extrabold text-slate-900">
-            Manajemen Sertifikasi & Lisensi ({items.length})
-          </h2>
-          <p className="text-xs text-slate-500">
-            Unggah gambar sertifikat (Brevet Pajak, CAP, BNSP, Financial Modeling) untuk preview di
-            Landing Page.
-          </p>
+    <div className="space-y-5 sm:space-y-6 pb-6">
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
+        {/* Header & Search Bar */}
+        <div className="border-b border-slate-100 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                Tabel Sertifikasi &amp; Lisensi ({items.length})
+              </h2>
+              <p className="text-xs text-slate-500">
+                Kelola sertifikat resmi (Brevet Pajak, CAP, CFI, BNSP) untuk pratinjau Landing Page.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-emerald-700 transition-colors shrink-0"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Tambah Sertifikat</span>
+            </button>
+          </div>
+
+          <AdminSearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Cari nama sertifikat, lembaga penerbit, tahun, atau Credential ID..."
+          />
         </div>
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Tambah Sertifikat</span>
-        </button>
+
+        {filteredItems.length === 0 ? (
+          <div className="py-14 px-4 text-center text-sm text-slate-500">
+            {searchQuery
+              ? 'Tidak ada sertifikasi yang cocok dengan pencarian.'
+              : 'Belum ada sertifikasi terdaftar.'}
+          </div>
+        ) : (
+          <>
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-[#F4FAF7]/75 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 pl-6 pr-2 w-12">#</th>
+                    <th className="px-3 py-3">Sertifikat &amp; Penerbit</th>
+                    <th className="px-3 py-3">Tahun</th>
+                    <th className="px-3 py-3">Credential ID</th>
+                    <th className="px-3 py-3 text-center">Urutan</th>
+                    <th className="py-3 pl-3 pr-6 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {filteredItems.map((cert) => {
+                    const fullIdx = items.findIndex((c) => c.id === cert.id);
+                    return (
+                      <tr key={cert.id} className="hover:bg-[#F4FAF7]/60 transition-colors">
+                        <td className="py-3.5 pl-6 pr-2 font-mono text-xs font-bold text-slate-400">
+                          {fullIdx + 1}
+                        </td>
+                        <td className="px-3 py-3.5 max-w-[300px]">
+                          <div className="flex items-center gap-3">
+                            <div className="h-11 w-16 shrink-0 overflow-hidden rounded-lg border border-emerald-100 bg-[#F4FAF7] flex items-center justify-center">
+                              {cert.image_url ? (
+                                <img
+                                  src={cert.image_url}
+                                  alt={cert.name}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <BadgeCheck className="h-5 w-5 text-emerald-600" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate font-extrabold text-slate-900">{cert.name}</p>
+                              <p className="truncate text-xs font-semibold text-emerald-700">
+                                {cert.issuer}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3.5 whitespace-nowrap">
+                          <span className="inline-flex rounded-md bg-[#ECFDF5] border border-emerald-200 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-800">
+                            {cert.issue_year}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3.5 max-w-[190px]">
+                          {cert.credential_id ? (
+                            <span className="inline-block truncate max-w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-xs text-slate-700">
+                              {cert.credential_id}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-3.5 whitespace-nowrap text-center">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={fullIdx <= 0}
+                              onClick={() => handleMove(cert, -1)}
+                              className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+                              title="Naik"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={fullIdx === items.length - 1}
+                              onClick={() => handleMove(cert, 1)}
+                              className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+                              title="Turun"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                        <td className="py-3.5 pl-3 pr-6 whitespace-nowrap text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setViewCert(cert)}
+                              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:border-emerald-200 hover:text-emerald-700"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              <span>Lihat</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(cert)}
+                              className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(cert)}
+                              className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50"
+                              title="Hapus"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card List View */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredItems.map((cert) => {
+                const fullIdx = items.findIndex((c) => c.id === cert.id);
+                return (
+                  <div key={cert.id} className="p-4 space-y-3">
+                    <div className="flex items-start gap-3">
+                      <div className="h-16 w-22 shrink-0 overflow-hidden rounded-xl border border-emerald-100 bg-[#F4FAF7] flex items-center justify-center">
+                        {cert.image_url ? (
+                          <img
+                            src={cert.image_url}
+                            alt={cert.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <BadgeCheck className="h-6 w-6 text-emerald-600" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-[10.5px] font-bold text-slate-400">
+                            #{fullIdx + 1}
+                          </span>
+                          <span className="rounded-md bg-[#ECFDF5] border border-emerald-200 px-2 py-0.5 font-mono text-[10.5px] font-bold text-emerald-800">
+                            {cert.issue_year}
+                          </span>
+                        </div>
+                        <h3 className="text-sm font-extrabold text-slate-900 leading-snug">
+                          {cert.name}
+                        </h3>
+                        <p className="truncate text-xs font-bold text-emerald-700">{cert.issuer}</p>
+                      </div>
+                    </div>
+
+                    {cert.credential_id && (
+                      <div className="rounded-xl border border-slate-100 bg-[#F4FAF7]/80 px-3 py-1.5 font-mono text-[11px] text-slate-700 truncate">
+                        ID: {cert.credential_id}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={fullIdx <= 0}
+                          onClick={() => handleMove(cert, -1)}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 disabled:opacity-30"
+                          aria-label="Naikkan urutan"
+                        >
+                          <ArrowUp className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={fullIdx === items.length - 1}
+                          onClick={() => handleMove(cert, 1)}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 disabled:opacity-30"
+                          aria-label="Turunkan urutan"
+                        >
+                          <ArrowDown className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setViewCert(cert)}
+                          className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          <span>Lihat</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(cert)}
+                          className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-3 text-xs font-bold text-emerald-800"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(cert)}
+                          className="min-h-[38px] inline-flex items-center justify-center rounded-xl border border-rose-200 bg-white px-2.5 text-rose-600"
+                          aria-label="Hapus sertifikat"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
 
-      {items.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-200 bg-white py-14 text-center text-sm text-slate-500">
-          Belum ada sertifikasi terdaftar.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {items.map((cert, idx) => (
-            <div
-              key={cert.id}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-card"
-            >
-              <div className="flex items-start gap-4">
-                <div className="h-20 w-28 shrink-0 overflow-hidden rounded-xl border border-emerald-100 bg-[#F4FAF7] flex items-center justify-center">
-                  {cert.image_url ? (
-                    <img
-                      src={cert.image_url}
-                      alt={cert.name}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <Award className="h-8 w-8 text-emerald-600" />
-                  )}
-                </div>
-
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-[#ECFDF5] px-2 py-0.5 text-xs font-bold text-emerald-800">
-                      {cert.issue_year}
-                    </span>
-                    <span className="truncate text-xs font-semibold text-slate-500">
-                      {cert.issuer}
-                    </span>
-                  </div>
-                  <h3 className="text-base font-bold text-slate-900 leading-snug">{cert.name}</h3>
-                  {cert.credential_id && (
-                    <p className="font-mono text-xs text-slate-500 truncate">
-                      ID: {cert.credential_id}
-                    </p>
-                  )}
-                  {cert.credential_url && (
-                    <a
-                      href={cert.credential_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline"
-                    >
-                      <span>Link Kredensial</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-1.5 border-t border-slate-100 pt-3">
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  onClick={() => handleMove(idx, -1)}
-                  className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-35"
-                  title="Naikkan urutan"
-                >
-                  <ArrowUp className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  disabled={idx === items.length - 1}
-                  onClick={() => handleMove(idx, 1)}
-                  className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-35"
-                  title="Turunkan urutan"
-                >
-                  <ArrowDown className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openEditModal(cert)}
-                  className="rounded-xl border border-emerald-200 bg-[#ECFDF5] p-2 text-emerald-700 hover:bg-emerald-100"
-                  title="Edit"
-                >
-                  <Edit3 className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(cert)}
-                  className="rounded-xl border border-rose-200 bg-white p-2 text-rose-600 hover:bg-rose-50"
-                  title="Hapus"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Certification Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 bg-[#F4FAF7] px-6 py-4">
-              <h3 className="text-lg font-extrabold text-slate-900">
-                {form.id ? 'Edit Sertifikat' : 'Tambah Sertifikat Baru'}
-              </h3>
+      {/* ====================================================================
+          VIEW CERTIFICATE PREVIEW MODAL
+      ==================================================================== */}
+      <AdminModal
+        open={Boolean(viewCert)}
+        onClose={() => setViewCert(null)}
+        title={viewCert?.name || 'Detail Sertifikat'}
+        subtitle={viewCert?.issuer}
+        maxWidth="lg"
+        footer={
+          viewCert && (
+            <div className="flex flex-col-reverse xs:flex-row justify-between gap-2.5">
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
-                className="rounded-xl border border-slate-200 bg-white p-1.5 text-slate-500"
+                onClick={() => setViewCert(null)}
+                className="min-h-[42px] w-full xs:w-auto rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600"
               >
-                <X className="h-5 w-5" />
+                Tutup
+              </button>
+              <button
+                type="button"
+                onClick={() => openEditModal(viewCert)}
+                className="min-h-[42px] w-full xs:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white"
+              >
+                <Edit3 className="h-4 w-4" />
+                <span>Edit Sertifikat</span>
               </button>
             </div>
-
-            <form onSubmit={handleSave} className="overflow-y-auto p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                  Nama Sertifikat / Lisensi *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Contoh: Sertifikat Brevet Pajak Terpadu A & B"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
+          )
+        }
+      >
+        {viewCert && (
+          <div className="space-y-4">
+            {viewCert.image_url ? (
+              <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-slate-50 p-1.5 flex items-center justify-center">
+                <img
+                  src={viewCert.image_url}
+                  alt={viewCert.name}
+                  className="max-h-[52dvh] w-full object-contain rounded-xl"
                 />
               </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-emerald-200 bg-[#F4FAF7] py-12 text-center">
+                <BadgeCheck className="h-12 w-12 text-emerald-600 mb-2" />
+                <p className="text-sm font-bold text-slate-700">Belum ada gambar sertifikat</p>
+              </div>
+            )}
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Lembaga Penerbit *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={form.issuer}
-                    onChange={(e) => setForm({ ...form, issuer: e.target.value })}
-                    placeholder="Contoh: Ikatan Akuntan Indonesia (IAI)"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Tahun *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={form.issue_year}
-                    onChange={(e) => setForm({ ...form, issue_year: e.target.value })}
-                    placeholder="2024"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-                  />
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-[#F4FAF7] p-3.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 font-bold text-slate-700">
+                  <Calendar className="h-4 w-4 text-emerald-600" />
+                  <span>Tahun: {viewCert.issue_year}</span>
+                </span>
+                {viewCert.credential_id && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 font-mono font-semibold text-emerald-800 break-all">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <span>{viewCert.credential_id}</span>
+                  </span>
+                )}
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Credential ID
-                  </label>
-                  <input
-                    type="text"
-                    value={form.credential_id}
-                    onChange={(e) => setForm({ ...form, credential_id: e.target.value })}
-                    placeholder="Contoh: IAI-BRV-2024-08419"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Credential URL (Opsional)
-                  </label>
-                  <input
-                    type="url"
-                    value={form.credential_url}
-                    onChange={(e) => setForm({ ...form, credential_url: e.target.value })}
-                    placeholder="https://..."
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
-                  />
-                </div>
-              </div>
-
-              <FileUploader
-                label="Gambar Sertifikat (Untuk Preview Lightbox)"
-                value={form.image_url}
-                onChange={(url) => setForm({ ...form, image_url: url })}
-                folder="certifications"
-                accept="image/*"
-                mode="image"
-              />
-
-              <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600"
+              {viewCert.credential_url && (
+                <a
+                  href={viewCert.credential_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 font-bold text-white"
                 >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
-                >
-                  {saving ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  <span>Simpan Sertifikat</span>
-                </button>
-              </div>
-            </form>
+                  <span>Buka Link Verifikasi</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModal>
+
+      {/* ====================================================================
+          CREATE / EDIT CERTIFICATE FORM MODAL
+      ==================================================================== */}
+      <AdminModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={form.id ? 'Edit Sertifikat' : 'Tambah Sertifikat Baru'}
+        subtitle="Lisensi profesi Finance, Accounting, Tax & Audit"
+        maxWidth="lg"
+        footer={
+          <div className="flex flex-col-reverse xs:flex-row justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="min-h-[44px] sm:min-h-[40px] w-full xs:w-auto rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              form="cert-crud-form"
+              disabled={saving}
+              className="min-h-[44px] sm:min-h-[40px] w-full xs:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+            >
+              {saving ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
+              <span>Simpan Sertifikat</span>
+            </button>
+          </div>
+        }
+      >
+        <form id="cert-crud-form" onSubmit={handleSave} className="space-y-4">
+          <div>
+            <label className={ADMIN_LABEL_CLASS}>Nama Sertifikat / Lisensi *</label>
+            <input
+              type="text"
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="Contoh: Sertifikat Brevet Pajak Terpadu A & B"
+              className={ADMIN_INPUT_CLASS}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <label className={ADMIN_LABEL_CLASS}>Lembaga Penerbit *</label>
+              <input
+                type="text"
+                required
+                value={form.issuer}
+                onChange={(e) => setForm({ ...form, issuer: e.target.value })}
+                placeholder="Contoh: Ikatan Akuntan Indonesia (IAI)"
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label className={ADMIN_LABEL_CLASS}>Tahun *</label>
+              <input
+                type="text"
+                required
+                value={form.issue_year}
+                onChange={(e) => setForm({ ...form, issue_year: e.target.value })}
+                placeholder="2024"
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className={ADMIN_LABEL_CLASS}>Credential ID</label>
+              <input
+                type="text"
+                value={form.credential_id}
+                onChange={(e) => setForm({ ...form, credential_id: e.target.value })}
+                placeholder="Contoh: IAI-BRV-2024-08419"
+                className={`${ADMIN_INPUT_CLASS} font-mono`}
+              />
+            </div>
+            <div>
+              <label className={ADMIN_LABEL_CLASS}>Credential URL (Opsional)</label>
+              <input
+                type="url"
+                value={form.credential_url}
+                onChange={(e) => setForm({ ...form, credential_url: e.target.value })}
+                placeholder="https://..."
+                className={ADMIN_INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          <FileUploader
+            label="Gambar Sertifikat (Untuk Preview Lightbox)"
+            value={form.image_url}
+            onChange={(url) => setForm({ ...form, image_url: url })}
+            folder="certifications"
+            accept="image/*"
+            mode="image"
+          />
+        </form>
+      </AdminModal>
     </div>
   );
 };

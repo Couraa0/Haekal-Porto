@@ -17,7 +17,6 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { createDefaultBioSettings, fetchBioHubBundle } from '../lib/portfolioApi';
-import { isSupabaseConfigured } from '../lib/supabase';
 import { downloadVCard } from '../lib/vcard';
 import { resolvePortfolioHomeUrl } from '../lib/subdomain';
 import { BioHubBundle, BioLinkRow } from '../types/database';
@@ -43,10 +42,6 @@ export const BioPage: React.FC<BioPageProps> = ({ isSubdomain = false }) => {
   useEffect(() => {
     let mounted = true;
     const load = async () => {
-      if (!isSupabaseConfigured) {
-        setLoading(false);
-        return;
-      }
       try {
         setLoading(true);
         const data = await fetchBioHubBundle();
@@ -83,7 +78,7 @@ export const BioPage: React.FC<BioPageProps> = ({ isSubdomain = false }) => {
     return <BioSkeleton />;
   }
 
-  if (!isSupabaseConfigured || fetchError || !profile) {
+  if (fetchError || !profile) {
     return (
       <div className="min-h-screen bg-bio-halftone flex items-center justify-center p-5">
         <div className="max-w-md w-full rounded-3xl border border-emerald-200 bg-white p-7 shadow-card space-y-4">
@@ -91,9 +86,7 @@ export const BioPage: React.FC<BioPageProps> = ({ isSubdomain = false }) => {
             <Database className="h-5 w-5" />
           </div>
           <h1 className="text-xl font-extrabold text-slate-900">
-            {!isSupabaseConfigured
-              ? 'Konfigurasi Supabase Belum Diatur'
-              : 'Data Bio Hub Belum Tersedia'}
+            Data Bio Hub Belum Tersedia
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
             {fetchError ||

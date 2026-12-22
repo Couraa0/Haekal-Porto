@@ -268,7 +268,7 @@ export const FeaturedHighlightCarousel: React.FC<FeaturedHighlightCarouselProps>
       {/* Detail Modal for Case Study OR Certification/Award */}
       <AnimatePresence>
         {activeSlide && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -278,11 +278,11 @@ export const FeaturedHighlightCarousel: React.FC<FeaturedHighlightCarouselProps>
             />
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 16 }}
+              initial={{ opacity: 0, scale: 0.97, y: 24 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              exit={{ opacity: 0, scale: 0.97, y: 16 }}
               transition={{ duration: 0.18 }}
-              className="relative z-10 flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-2xl"
+              className="relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border border-emerald-200 bg-white shadow-2xl"
             >
               {/* Modal Header */}
               <div className="flex items-center justify-between border-b border-emerald-100 bg-[#F4FAF7] px-5 py-3.5">
@@ -399,7 +399,7 @@ export const FeaturedHighlightCarousel: React.FC<FeaturedHighlightCarouselProps>
               </div>
 
               {/* Modal Footer */}
-              <div className="flex items-center justify-between gap-2.5 border-t border-slate-100 bg-slate-50 px-5 py-3.5">
+              <div className="flex items-center justify-between gap-2.5 border-t border-slate-100 bg-slate-50 px-5 py-3.5 pb-safe">
                 {activeSlide.actionUrl ? (
                   <a
                     href={activeSlide.actionUrl}

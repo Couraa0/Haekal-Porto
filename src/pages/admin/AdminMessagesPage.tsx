@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
+  Check,
   CheckCheck,
+  Copy,
+  Eye,
   Loader2,
   Mail,
   MailOpen,
@@ -13,6 +16,7 @@ import { supabase } from '../../lib/supabase';
 import { MessageItem } from '../../types/database';
 import { useToast } from '../../contexts/ToastContext';
 import { AdminOutletContext } from '../../components/admin/AdminLayout';
+import { AdminModal, AdminSearchInput } from '../../components/admin/AdminUI';
 
 export const AdminMessagesPage: React.FC = () => {
   const { showToast } = useToast();
@@ -20,6 +24,9 @@ export const AdminMessagesPage: React.FC = () => {
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeMsg, setActiveMsg] = useState<MessageItem | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const loadMessages = useCallback(async () => {
     try {
@@ -48,12 +55,20 @@ export const AdminMessagesPage: React.FC = () => {
   );
 
   const visibleMessages = useMemo(() => {
-    if (filter === 'unread') return messages.filter((m) => !m.is_read);
-    return messages;
-  }, [messages, filter]);
+    const q = searchQuery.trim().toLowerCase();
+    return messages.filter((m) => {
+      if (filter === 'unread' && m.is_read) return false;
+      if (!q) return true;
+      return (
+        m.sender_name.toLowerCase().includes(q) ||
+        m.sender_email.toLowerCase().includes(q) ||
+        m.subject.toLowerCase().includes(q) ||
+        m.message.toLowerCase().includes(q)
+      );
+    });
+  }, [messages, filter, searchQuery]);
 
-  const handleToggleRead = async (msg: MessageItem) => {
-    const nextState = !msg.is_read;
+  const markReadState = async (msg: MessageItem, nextState: boolean) => {
     const { error } = await supabase
       .from('messages')
       .update({ is_read: nextState })
@@ -65,7 +80,17 @@ export const AdminMessagesPage: React.FC = () => {
     setMessages((prev) =>
       prev.map((m) => (m.id === msg.id ? { ...m, is_read: nextState } : m))
     );
+    setActiveMsg((prev) =>
+      prev && prev.id === msg.id ? { ...prev, is_read: nextState } : prev
+    );
     await outletCtx?.refreshUnreadCount();
+  };
+
+  const handleOpenMessage = async (msg: MessageItem) => {
+    setActiveMsg(msg);
+    if (!msg.is_read) {
+      await markReadState(msg, true);
+    }
   };
 
   const handleMarkAllRead = async () => {
@@ -90,10 +115,34 @@ export const AdminMessagesPage: React.FC = () => {
       showToast('error', 'Gagal menghapus pesan', error.message);
       return;
     }
+    if (activeMsg?.id === msg.id) setActiveMsg(null);
     showToast('success', 'Pesan dihapus');
     setMessages((prev) => prev.filter((m) => m.id !== msg.id));
     await outletCtx?.refreshUnreadCount();
   };
+
+  const handleCopyEmail = async (msg: MessageItem) => {
+    try {
+      await navigator.clipboard.writeText(msg.sender_email);
+      setCopiedId(msg.id);
+      showToast('success', 'Email Pengirim Disalin', msg.sender_email);
+      window.setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      showToast('error', 'Gagal menyalin email');
+    }
+  };
+
+  const buildMailto = (msg: MessageItem) =>
+    `mailto:${encodeURIComponent(msg.sender_email)}?subject=${encodeURIComponent(
+      `Re: ${msg.subject}`
+    )}&body=${encodeURIComponent(
+      `Halo ${msg.sender_name},\n\nTerima kasih telah menghubungi melalui website portofolio saya.\n\n`
+    )}`;
+
+  const buildWaReply = (msg: MessageItem) =>
+    `https://wa.me/?text=${encodeURIComponent(
+      `Halo ${msg.sender_name}, terima kasih telah mengirim pesan "${msg.subject}" melalui website portofolio Finance & Accounting saya.`
+    )}`;
 
   if (loading) {
     return (
@@ -104,163 +153,235 @@ export const AdminMessagesPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Header & Filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-card">
-        <div>
-          <h2 className="text-xl font-extrabold text-slate-900">
-            Kotak Masuk Pesan Pengunjung
-          </h2>
-          <p className="text-xs text-slate-500">
-            {messages.length} total pesan • {unreadCount} pesan belum dibaca
-          </p>
-        </div>
+    <div className="space-y-5 sm:space-y-6 pb-6">
+      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
+        {/* Header, Filter Tabs & Search */}
+        <div className="border-b border-slate-100 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+            <div>
+              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                Tabel Kotak Masuk Pesan ({messages.length})
+              </h2>
+              <p className="text-xs text-slate-500">
+                {messages.length} total pesan • {unreadCount} pesan belum dibaca
+              </p>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex rounded-xl border border-emerald-200 bg-[#F4FAF7] p-1">
-            <button
-              type="button"
-              onClick={() => setFilter('all')}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                filter === 'all'
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-slate-600 hover:text-emerald-700'
-              }`}
-            >
-              Semua ({messages.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('unread')}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                filter === 'unread'
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-slate-600 hover:text-emerald-700'
-              }`}
-            >
-              Belum Dibaca ({unreadCount})
-            </button>
+            <div className="flex flex-col xs:flex-row flex-wrap items-stretch xs:items-center gap-2">
+              <div className="grid grid-cols-2 xs:inline-flex rounded-xl border border-emerald-200 bg-[#F4FAF7] p-1 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setFilter('all')}
+                  className={`min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-bold transition-colors text-center ${
+                    filter === 'all'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-emerald-700'
+                  }`}
+                >
+                  Semua ({messages.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilter('unread')}
+                  className={`min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-bold transition-colors text-center ${
+                    filter === 'unread'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-emerald-700'
+                  }`}
+                >
+                  Belum Dibaca ({unreadCount})
+                </button>
+              </div>
+
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllRead}
+                  className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-[#ECFDF5]"
+                >
+                  <CheckCheck className="h-4 w-4 shrink-0" />
+                  <span>Tandai Semua Dibaca</span>
+                </button>
+              )}
+            </div>
           </div>
 
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              onClick={handleMarkAllRead}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-[#ECFDF5]"
-            >
-              <CheckCheck className="h-4 w-4" />
-              <span>Tandai Semua Dibaca</span>
-            </button>
-          )}
+          <AdminSearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Cari pengirim, email, subjek, atau isi pesan..."
+          />
         </div>
-      </div>
 
-      {/* Messages List */}
-      {visibleMessages.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-200 bg-white py-16 text-center text-sm text-slate-500">
-          {filter === 'unread'
-            ? 'Tidak ada pesan yang belum dibaca.'
-            : 'Belum ada pesan masuk dari halaman Landing Page.'}
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {visibleMessages.map((msg) => {
-            const mailtoHref = `mailto:${encodeURIComponent(
-              msg.sender_email
-            )}?subject=${encodeURIComponent(`Re: ${msg.subject}`)}&body=${encodeURIComponent(
-              `Halo ${msg.sender_name},\n\nTerima kasih telah menghubungi melalui website portofolio saya.\n\n`
-            )}`;
+        {/* Empty State */}
+        {visibleMessages.length === 0 ? (
+          <div className="py-16 px-4 text-center text-sm text-slate-500">
+            {searchQuery
+              ? 'Tidak ada pesan yang cocok dengan kata kunci pencarian.'
+              : filter === 'unread'
+                ? 'Tidak ada pesan yang belum dibaca.'
+                : 'Belum ada pesan masuk dari halaman Landing Page.'}
+          </div>
+        ) : (
+          <>
+            {/* Desktop Inbox Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-[#F4FAF7]/75 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 pl-6 pr-3">Status</th>
+                    <th className="px-3 py-3">Pengirim &amp; Email</th>
+                    <th className="px-3 py-3">Subjek &amp; Cuplikan</th>
+                    <th className="px-3 py-3">Waktu</th>
+                    <th className="py-3 pl-3 pr-6 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {visibleMessages.map((msg) => (
+                    <tr
+                      key={msg.id}
+                      onClick={() => handleOpenMessage(msg)}
+                      className={`cursor-pointer hover:bg-[#F4FAF7]/70 transition-colors ${
+                        !msg.is_read ? 'bg-[#ECFDF5]/40' : ''
+                      }`}
+                    >
+                      <td className="py-3.5 pl-6 pr-3 whitespace-nowrap">
+                        {msg.is_read ? (
+                          <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600">
+                            Dibaca
+                          </span>
+                        ) : (
+                          <span className="inline-flex rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                            Baru
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3.5 max-w-[220px]">
+                        <p className="truncate font-extrabold text-slate-900">{msg.sender_name}</p>
+                        <p className="truncate text-xs text-emerald-700">{msg.sender_email}</p>
+                      </td>
+                      <td className="px-3 py-3.5 max-w-[300px]">
+                        <p className="truncate font-bold text-slate-900">{msg.subject}</p>
+                        <p className="truncate text-xs text-slate-500">{msg.message}</p>
+                      </td>
+                      <td className="px-3 py-3.5 whitespace-nowrap text-xs text-slate-500 tabular-nums">
+                        {new Date(msg.created_at).toLocaleDateString('id-ID', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </td>
+                      <td
+                        className="py-3.5 pl-3 pr-6 whitespace-nowrap text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenMessage(msg)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>Baca</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => markReadState(msg, !msg.is_read)}
+                            className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-emerald-200 hover:text-emerald-700"
+                            title={msg.is_read ? 'Tandai belum dibaca' : 'Tandai sudah dibaca'}
+                          >
+                            {msg.is_read ? (
+                              <Mail className="h-4 w-4" />
+                            ) : (
+                              <MailOpen className="h-4 w-4 text-emerald-600" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(msg)}
+                            className="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50"
+                            title="Hapus pesan"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-            const waReplyText = encodeURIComponent(
-              `Halo ${msg.sender_name}, terima kasih telah mengirim pesan "${msg.subject}" melalui website portofolio Finance & Accounting saya.`
-            );
-
-            return (
-              <div
-                key={msg.id}
-                className={`rounded-2xl border p-5 sm:p-6 shadow-card transition-all ${
-                  msg.is_read
-                    ? 'border-slate-200 bg-white'
-                    : 'border-emerald-300 bg-[#F4FAF7]/60'
-                }`}
-              >
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {!msg.is_read && (
-                        <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+            {/* Mobile Inbox Card List View */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {visibleMessages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`p-4 space-y-3 ${!msg.is_read ? 'bg-[#ECFDF5]/35' : ''}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {!msg.is_read ? (
+                        <span className="shrink-0 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10.5px] font-bold text-white">
                           Baru
                         </span>
+                      ) : (
+                        <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10.5px] font-bold text-slate-500">
+                          Dibaca
+                        </span>
                       )}
-                      <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
-                        {msg.subject}
-                      </h3>
+                      <p className="truncate text-xs font-bold text-slate-700">
+                        {msg.sender_name}
+                      </p>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-600">
-                      Dari: <strong className="text-slate-900">{msg.sender_name}</strong> •{' '}
-                      <a
-                        href={`mailto:${msg.sender_email}`}
-                        className="font-semibold text-emerald-700 hover:underline"
-                      >
-                        {msg.sender_email}
-                      </a>
+                    <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">
+                      {new Date(msg.created_at).toLocaleDateString('id-ID', {
+                        day: '2-digit',
+                        month: 'short',
+                      })}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenMessage(msg)}
+                    className="block w-full text-left space-y-1"
+                  >
+                    <h3 className="text-sm font-extrabold text-slate-900 line-clamp-1">
+                      {msg.subject}
+                    </h3>
+                    <p className="text-[11.5px] font-medium text-emerald-700 truncate">
+                      {msg.sender_email}
                     </p>
-                  </div>
+                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                      {msg.message}
+                    </p>
+                  </button>
 
-                  <span className="shrink-0 text-xs text-slate-400 tabular-nums">
-                    {new Date(msg.created_at).toLocaleString('id-ID', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </span>
-                </div>
-
-                <div className="mt-4 rounded-xl border border-slate-100 bg-white p-4 whitespace-pre-line text-sm text-slate-700 leading-relaxed">
-                  {msg.message}
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <a
-                      href={mailtoHref}
-                      onClick={() => {
-                        if (!msg.is_read) handleToggleRead(msg);
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors"
-                    >
-                      <Reply className="h-3.5 w-3.5" />
-                      <span>Balas ke Email</span>
-                    </a>
-
-                    <a
-                      href={`https://wa.me/?text=${waReplyText}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      <span>Balas via WhatsApp</span>
-                    </a>
-                  </div>
-
-                  <div className="flex items-center gap-2">
+                  <div className="grid grid-cols-3 gap-2 pt-0.5">
                     <button
                       type="button"
-                      onClick={() => handleToggleRead(msg)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-emerald-200 hover:text-emerald-700 transition-colors"
+                      onClick={() => handleOpenMessage(msg)}
+                      className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-2.5 text-xs font-bold text-white"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>Baca</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => markReadState(msg, !msg.is_read)}
+                      className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
                     >
                       {msg.is_read ? (
                         <>
                           <Mail className="h-3.5 w-3.5" />
-                          <span>Tandai Belum Dibaca</span>
+                          <span>Unread</span>
                         </>
                       ) : (
                         <>
                           <MailOpen className="h-3.5 w-3.5 text-emerald-600" />
-                          <span>Tandai Sudah Dibaca</span>
+                          <span>Dibaca</span>
                         </>
                       )}
                     </button>
@@ -268,18 +389,129 @@ export const AdminMessagesPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleDelete(msg)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+                      className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-2.5 text-xs font-bold text-rose-600"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       <span>Hapus</span>
                     </button>
                   </div>
                 </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* ====================================================================
+          MESSAGE DETAIL & QUICK REPLY MODAL
+      ==================================================================== */}
+      <AdminModal
+        open={Boolean(activeMsg)}
+        onClose={() => setActiveMsg(null)}
+        title="Detail Pesan Pengunjung"
+        subtitle={
+          activeMsg
+            ? new Date(activeMsg.created_at).toLocaleString('id-ID', {
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+            : undefined
+        }
+        maxWidth="lg"
+        footer={
+          activeMsg && (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
+                <a
+                  href={buildMailto(activeMsg)}
+                  className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-emerald-700"
+                >
+                  <Reply className="h-4 w-4" />
+                  <span>Balas via Email</span>
+                </a>
+                <a
+                  href={buildWaReply(activeMsg)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-4 py-2 text-xs sm:text-sm font-bold text-emerald-800 hover:bg-emerald-100"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  <span>Balas via WhatsApp</span>
+                </a>
               </div>
-            );
-          })}
-        </div>
-      )}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => markReadState(activeMsg, !activeMsg.is_read)}
+                  className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700"
+                >
+                  {activeMsg.is_read ? (
+                    <>
+                      <Mail className="h-3.5 w-3.5" />
+                      <span>Tandai Belum Dibaca</span>
+                    </>
+                  ) : (
+                    <>
+                      <MailOpen className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Tandai Dibaca</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(activeMsg)}
+                  className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Hapus Pesan</span>
+                </button>
+              </div>
+            </div>
+          )
+        }
+      >
+        {activeMsg && (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-emerald-100 bg-[#F4FAF7] p-3.5 sm:p-4 space-y-2">
+              <h4 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                {activeMsg.subject}
+              </h4>
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-emerald-100/80">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-800 truncate">
+                    {activeMsg.sender_name}
+                  </p>
+                  <p className="text-xs text-emerald-700 break-all">{activeMsg.sender_email}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopyEmail(activeMsg)}
+                  className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-bold text-emerald-800"
+                >
+                  {copiedId === activeMsg.id ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Disalin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Salin Email</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 whitespace-pre-line text-sm text-slate-700 leading-relaxed break-words">
+              {activeMsg.message}
+            </div>
+          </div>
+        )}
+      </AdminModal>
     </div>
   );
 };

@@ -26,9 +26,9 @@ export const TypingRoles: React.FC<TypingRolesProps> = ({ roles }) => {
       return;
     }
 
-    const typingSpeed = isDeleting ? 35 : 70;
-    const pauseAfterTyped = 1900;
-    const pauseAfterDeleted = 260;
+    const typingSpeed = isDeleting ? 35 : 68;
+    const pauseAfterTyped = 2000;
+    const pauseAfterDeleted = 240;
 
     let timer: number;
 
@@ -54,11 +54,11 @@ export const TypingRoles: React.FC<TypingRolesProps> = ({ roles }) => {
   if (validRoles.length === 0) return null;
 
   return (
-    <span className="inline-flex items-center text-emerald-700 font-bold">
+    <span className="inline-flex items-center font-semibold text-emerald-700">
       <span>{displayText}</span>
       <span
         aria-hidden="true"
-        className="ml-1 inline-block h-6 w-[2.5px] bg-emerald-600 animate-pulse"
+        className="ml-0.5 inline-block h-4 w-[1.8px] bg-emerald-500 animate-pulse"
       />
     </span>
   );

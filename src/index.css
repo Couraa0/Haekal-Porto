@@ -6,11 +6,14 @@
   html {
     scroll-behavior: smooth;
     font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
   }
 
   body {
     color: #475569;
     background-color: #ffffff;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -18,12 +21,34 @@
   }
 }
 
-/* Subtle corporate financial ledger grid pattern */
+/* Multi-scale corporate financial ledger grid pattern */
 .bg-finance-grid {
   background-image:
-    linear-gradient(to right, rgba(5, 150, 105, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(5, 150, 105, 0.045) 1px, transparent 1px);
-  background-size: 40px 40px;
+    linear-gradient(to right, rgba(5, 150, 105, 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(5, 150, 105, 0.075) 1px, transparent 1px),
+    linear-gradient(to right, rgba(5, 150, 105, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(5, 150, 105, 0.032) 1px, transparent 1px);
+  background-size: 128px 128px, 128px 128px, 32px 32px, 32px 32px;
+}
+
+/* Subtle architectural accounting dot-matrix */
+.bg-finance-dots {
+  background-image: radial-gradient(rgba(5, 150, 105, 0.14) 1.15px, transparent 1.15px);
+  background-size: 22px 22px;
+}
+
+/* Executive dark corporate finance surface */
+.bg-executive-dark {
+  background: radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.22), transparent 45%),
+    radial-gradient(circle at 10% 90%, rgba(5, 150, 105, 0.16), transparent 42%),
+    linear-gradient(135deg, #071a14 0%, #0b261d 52%, #0f172a 100%);
+}
+
+.bg-ledger-dark {
+  background-image:
+    linear-gradient(to right, rgba(167, 243, 208, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(167, 243, 208, 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 
 /* Lightweight Green-White Halftone & Micro-Grid for /bio (zero heavy GPU blur) */
@@ -37,7 +62,12 @@
   background-position: 0 0, 0 0, 0 0;
 }
 
-/* Hide horizontal scrollbar on swipe carousels */
+/* Mobile safe-area padding for bottom-sheet modals */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* Hide horizontal scrollbar on swipe carousels & filter chips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

@@ -152,7 +152,7 @@ export const BioQrModal: React.FC<BioQrModalProps> = ({
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -162,11 +162,11 @@ export const BioQrModal: React.FC<BioQrModalProps> = ({
           />
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 14 }}
+            initial={{ opacity: 0, scale: 0.97, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            exit={{ opacity: 0, scale: 0.97, y: 12 }}
             transition={{ duration: 0.18 }}
-            className="relative z-10 w-full max-w-sm overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-2xl"
+            className="relative z-10 max-h-[92dvh] overflow-y-auto w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl border border-emerald-200 bg-white shadow-2xl"
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-emerald-100 bg-[#F4FAF7] px-5 py-3.5">
@@ -190,7 +190,7 @@ export const BioQrModal: React.FC<BioQrModalProps> = ({
             </div>
 
             {/* Body */}
-            <div className="p-5 space-y-4">
+            <div className="p-4 sm:p-5 pb-safe space-y-4">
               {/* Target Tabs */}
               <div
                 className="grid gap-1.5 rounded-2xl border border-emerald-100 bg-[#F4FAF7] p-1"

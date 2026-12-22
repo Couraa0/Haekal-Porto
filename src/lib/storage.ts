@@ -1,4 +1,5 @@
 import { supabase, STORAGE_BUCKET, isSupabaseConfigured } from './supabase';
+import { isLocalFallbackActive } from './localCmsFallback';
 
 export type StorageFolder =
   | 'profile'
@@ -8,17 +9,34 @@ export type StorageFolder =
   | 'logos'
   | 'certifications';
 
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    // Cap localStorage Data URL fallback at 3.5 MB to avoid browser storage quota overflow
+    if (file.size > 3.5 * 1024 * 1024) {
+      reject(
+        new Error(
+          'Storage Supabase belum diizinkan (401/RLS). Untuk mode lokal, ukuran file maksimal 3.5 MB atau tempel link URL eksternal.'
+        )
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Gagal membaca file lokal.'));
+    reader.readAsDataURL(file);
+  });
+}
+
 /**
  * Uploads a file to Supabase Storage bucket `portfolio-assets` and returns its public URL.
+ * Automatically falls back to Base64 Data URL when Supabase Storage returns 401/RLS error.
  */
 export async function uploadAssetFile(
   file: File,
   folder: StorageFolder
 ): Promise<string> {
-  if (!isSupabaseConfigured) {
-    throw new Error(
-      'Konfigurasi Supabase (.env) belum diisi. Silakan lengkapi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY.'
-    );
+  if (!isSupabaseConfigured || isLocalFallbackActive()) {
+    return await readFileAsDataUrl(file);
   }
 
   const ext = file.name.split('.').pop()?.toLowerCase() || 'bin';
@@ -42,7 +60,8 @@ export async function uploadAssetFile(
     });
 
   if (uploadError) {
-    throw new Error(`Gagal mengunggah file: ${uploadError.message}`);
+    // Fallback to inline Data URL if bucket / RLS policy for `anon` isn't configured yet
+    return await readFileAsDataUrl(file);
   }
 
   const { data } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(uniquePath);

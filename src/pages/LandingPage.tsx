@@ -2,33 +2,29 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  ArrowRight,
+  ArrowUp,
+  ArrowUpRight,
   Award,
-  BarChart3,
+  BadgeCheck,
   Briefcase,
   Building2,
-  Calendar,
-  CheckCircle2,
+  Check,
+  Copy,
   Database,
   Download,
-  ExternalLink,
-  Eye,
-  FolderKanban,
   GraduationCap,
-  Layers,
   Linkedin,
   Loader2,
   Mail,
   MapPin,
   MessageCircle,
   Send,
-  ShieldCheck,
   Sparkles,
   Star,
   TrendingUp,
 } from 'lucide-react';
 import { fetchPortfolioBundle } from '../lib/portfolioApi';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import {
   CertificationItem,
   PortfolioBundle,
@@ -41,10 +37,24 @@ import { Navbar } from '../components/landing/Navbar';
 import { TypingRoles } from '../components/landing/TypingRoles';
 import { ProjectDetailModal } from '../components/landing/ProjectDetailModal';
 import { CertificatePreviewModal } from '../components/landing/CertificatePreviewModal';
+import {
+  FinanceBrandMark,
+  FormattedFinanceText,
+  getHighlightFinanceMeta,
+  getSkillCategoryFinanceMeta,
+  getSkillLevelMeta,
+  ProjectFinanceCoverSvg,
+} from '../components/landing/FinanceVisuals';
+
+const CONTAINER = 'mx-auto w-full max-w-[1040px] px-6 sm:px-10 md:px-12';
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: 'easeOut' } },
+  hidden: { opacity: 0, y: 18 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
+  },
 };
 
 export const LandingPage: React.FC = () => {
@@ -56,6 +66,7 @@ export const LandingPage: React.FC = () => {
   const [timelineTab, setTimelineTab] = useState<'all' | 'experience' | 'education'>('all');
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
   const [activeCert, setActiveCert] = useState<CertificationItem | null>(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
   // Contact form state
   const [senderName, setSenderName] = useState('');
@@ -69,10 +80,6 @@ export const LandingPage: React.FC = () => {
   useEffect(() => {
     let mounted = true;
     const load = async () => {
-      if (!isSupabaseConfigured) {
-        setLoading(false);
-        return;
-      }
       try {
         setLoading(true);
         const data = await fetchPortfolioBundle();
@@ -83,7 +90,7 @@ export const LandingPage: React.FC = () => {
       } catch (err) {
         if (mounted) {
           const msg =
-            err instanceof Error ? err.message : 'Gagal memuat data portofolio dari Supabase.';
+            err instanceof Error ? err.message : 'Gagal memuat data portofolio.';
           setFetchError(msg);
         }
       } finally {
@@ -97,7 +104,6 @@ export const LandingPage: React.FC = () => {
     };
   }, []);
 
-  // Dynamic SEO Title from site_profile
   useEffect(() => {
     if (bundle?.profile?.seo_title) {
       document.title = bundle.profile.seo_title;
@@ -106,7 +112,6 @@ export const LandingPage: React.FC = () => {
     }
   }, [bundle?.profile?.seo_title, bundle?.profile?.full_name]);
 
-  // Group skills by category while keeping sort_order
   const groupedSkills = useMemo(() => {
     const groups: { category: string; items: SkillItem[] }[] = [];
     const map = new Map<string, SkillItem[]>();
@@ -137,6 +142,17 @@ export const LandingPage: React.FC = () => {
     return list.filter((p) => p.category_id === selectedCategory);
   }, [bundle?.projects, selectedCategory]);
 
+  const handleCopyEmail = async (emailAddr: string) => {
+    try {
+      await navigator.clipboard.writeText(emailAddr);
+      setCopiedEmail(true);
+      showToast('success', 'Email disalin', emailAddr);
+      window.setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      showToast('error', 'Gagal menyalin email');
+    }
+  };
+
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!senderName.trim() || !senderEmail.trim() || !subject.trim() || !messageText.trim()) {
@@ -161,8 +177,8 @@ export const LandingPage: React.FC = () => {
       setMessageText('');
       showToast(
         'success',
-        'Pesan berhasil terkirim!',
-        'Terima kasih telah menghubungi. Pesan Anda telah masuk ke kotak masuk.'
+        'Pesan terkirim!',
+        'Terima kasih sudah menghubungi, pesanmu sudah masuk.'
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal mengirim pesan.';
@@ -176,70 +192,26 @@ export const LandingPage: React.FC = () => {
     return <LandingSkeleton />;
   }
 
-  if (!isSupabaseConfigured) {
-    return (
-      <div className="min-h-screen bg-[#F4FAF7] flex items-center justify-center p-6">
-        <div className="max-w-xl w-full rounded-3xl border border-emerald-200 bg-white p-8 shadow-card space-y-5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white">
-            <Database className="h-6 w-6" />
-          </div>
-          <h1 className="text-2xl font-extrabold text-slate-900">
-            Konfigurasi Database Supabase Belum Diatur
-          </h1>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Aplikasi ini menerapkan prinsip <strong>100% Dinamis dari Supabase</strong> (Zero
-            Hardcoded Content). Untuk menampilkan portofolio dan menggunakan Dashboard Admin CMS:
-          </p>
-          <ol className="list-decimal list-inside space-y-2 text-sm text-slate-700 bg-[#F4FAF7] border border-emerald-100 rounded-2xl p-4">
-            <li>
-              Salin file <code className="font-mono text-emerald-800">.env.example</code> menjadi{' '}
-              <code className="font-mono text-emerald-800">.env</code>
-            </li>
-            <li>
-              Isi <code className="font-mono text-emerald-800">VITE_SUPABASE_URL</code> dan{' '}
-              <code className="font-mono text-emerald-800">VITE_SUPABASE_ANON_KEY</code>
-            </li>
-            <li>
-              Jalankan script <code className="font-mono text-emerald-800">supabase/schema.sql</code>{' '}
-              di Supabase SQL Editor
-            </li>
-            <li>Restart server development Vite</li>
-          </ol>
-        </div>
-      </div>
-    );
-  }
-
   if (fetchError || !bundle?.profile) {
     return (
-      <div className="min-h-screen bg-[#F4FAF7] flex items-center justify-center p-6">
-        <div className="max-w-xl w-full rounded-3xl border border-emerald-200 bg-white p-8 shadow-card space-y-5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white">
+      <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-[28px] border border-slate-200/80 bg-white p-8 shadow-sm space-y-4 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
             <Database className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900">
-            {fetchError ? 'Gagal Memuat Data Supabase' : 'Data Profil Belum Diinisialisasi'}
+          <h1 className="text-xl font-bold text-slate-900">
+            {fetchError ? 'Gagal Memuat Portofolio' : 'Profil Belum Tersedia'}
           </h1>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            {fetchError
-              ? `Detail: ${fetchError}. Pastikan Anda sudah menjalankan file supabase/schema.sql di Supabase SQL Editor.`
-              : 'Tabel site_profile masih kosong. Jalankan supabase/schema.sql di SQL Editor atau masuk ke Dashboard Admin untuk mengisi konten awal.'}
+          <p className="text-sm text-slate-500 leading-relaxed">
+            {fetchError || 'Silakan muat ulang halaman beberapa saat lagi.'}
           </p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
-            >
-              Muat Ulang Halaman
-            </button>
-            <Link
-              to="/admin"
-              className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-700 transition-colors"
-            >
-              Buka Admin CMS
-            </Link>
-          </div>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex items-center justify-center rounded-full bg-slate-900 px-6 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors"
+          >
+            Muat Ulang
+          </button>
         </div>
       </div>
     );
@@ -258,7 +230,7 @@ export const LandingPage: React.FC = () => {
     .join('');
 
   return (
-    <div className="min-h-screen bg-white text-slate-600 flex flex-col">
+    <div className="min-h-screen bg-white text-slate-600 flex flex-col overflow-x-clip selection:bg-emerald-100 selection:text-emerald-900">
       <Navbar
         profile={profile}
         hasSkills={groupedSkills.length > 0}
@@ -269,81 +241,93 @@ export const LandingPage: React.FC = () => {
 
       <main className="flex-1">
         {/* ================================================================
-            1. HERO SECTION (White + Subtle Finance Grid)
+            1. HERO SECTION — Airy, Friendly, Minimalist Gen-Z Editorial
         ================================================================ */}
-        <section
-          id="hero"
-          className="relative overflow-hidden bg-white bg-finance-grid pt-12 pb-20 lg:pt-20 lg:pb-28"
-        >
-          {/* Soft Radial Emerald Glow */}
+        <section id="hero" className="relative overflow-hidden pt-28 pb-16 sm:pt-36 sm:pb-24">
+          {/* Whisper-soft masked grid & ambient pastel orbs */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-28 right-0 h-[420px] w-[420px] rounded-full bg-emerald-100/50 blur-3xl"
+            className="pointer-events-none absolute inset-0 bg-finance-grid opacity-55"
+            style={{
+              maskImage:
+                'radial-gradient(ellipse 80% 70% at 50% 35%, black 20%, transparent 100%)',
+              WebkitMaskImage:
+                'radial-gradient(ellipse 80% 70% at 50% 35%, black 20%, transparent 100%)',
+            }}
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 -left-24 h-[340px] w-[340px] rounded-full bg-emerald-50/80 blur-3xl"
+            className="pointer-events-none absolute top-12 right-[12%] h-72 w-72 sm:h-96 sm:w-96 rounded-full bg-emerald-200/30 blur-[110px]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-10 left-[8%] h-64 w-64 rounded-full bg-teal-100/45 blur-[100px]"
           />
 
-          <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
-              {/* Left Column */}
+          <div className={`relative ${CONTAINER}`}>
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12 items-center">
+              {/* Left Column — Editorial Copy */}
               <motion.div
                 initial="hidden"
                 animate="visible"
                 variants={fadeUp}
-                className="lg:col-span-7 space-y-6"
+                className="lg:col-span-7 space-y-6 text-center lg:text-left order-2 lg:order-1"
               >
+                {/* Minimalist Availability Pill */}
                 {profile.availability_active && profile.availability_text && (
-                  <div className="inline-flex items-center gap-2.5 rounded-full border border-emerald-200 bg-[#ECFDF5] px-4 py-1.5 shadow-sm">
-                    <span className="relative flex h-2.5 w-2.5">
+                  <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200/70 bg-emerald-50/70 px-3.5 py-1.5 backdrop-blur-xs">
+                    <span className="relative flex h-2 w-2 shrink-0">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-600" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
                     </span>
-                    <span className="text-xs sm:text-sm font-semibold text-emerald-800">
+                    <span className="truncate text-xs font-medium text-emerald-800">
                       {profile.availability_text}
                     </span>
                   </div>
                 )}
 
-                <div className="space-y-3">
-                  <p className="text-base sm:text-lg font-bold text-slate-800 tracking-tight">
-                    {profile.full_name}
-                  </p>
+                {/* Friendly Greeting, Name & Dynamic Role Pill */}
+                <div className="space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
+                    <p className="text-sm sm:text-base font-semibold text-slate-500">
+                      Hi 👋, I&apos;m{' '}
+                      <span className="font-bold text-slate-900">{profile.full_name}</span>
+                    </p>
+                    {profile.typing_roles.length > 0 && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/90 px-3.5 py-1 text-xs sm:text-[13px] shadow-xs">
+                        <Sparkles className="h-3 w-3 text-emerald-500 shrink-0" />
+                        <TypingRoles roles={profile.typing_roles} />
+                      </span>
+                    )}
+                  </div>
 
-                  {profile.typing_roles.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 text-lg sm:text-xl font-semibold text-slate-600 min-h-[2rem]">
-                      <TypingRoles roles={profile.typing_roles} />
-                    </div>
-                  )}
-
-                  <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-slate-900 leading-[1.18]">
+                  <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-[-0.025em] text-slate-900 leading-[1.18]">
                     {profile.hero_headline}
                   </h1>
                 </div>
 
                 {profile.hero_description && (
-                  <p className="max-w-2xl text-base sm:text-lg text-slate-600 leading-relaxed">
+                  <p className="mx-auto lg:mx-0 max-w-xl text-sm sm:text-[15.5px] text-slate-500 leading-relaxed">
                     {profile.hero_description}
                   </p>
                 )}
 
-                {/* CTAs */}
-                <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                {/* Pill CTAs */}
+                <div className="flex flex-col xs:flex-row flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
                   {profile.primary_cta_text && (
                     <a
                       href={profile.primary_cta_link || '#projects'}
-                      className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 transition-all"
+                      className="w-full xs:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-600 hover:-translate-y-0.5 transition-all duration-300"
                     >
                       <span>{profile.primary_cta_text}</span>
-                      <ArrowRight className="h-4 w-4" />
+                      <ArrowUpRight className="h-4 w-4" />
                     </a>
                   )}
 
                   {profile.secondary_cta_text && (
                     <a
                       href={profile.secondary_cta_link || '#contact'}
-                      className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-[#F4FAF7] px-6 py-3.5 text-sm font-bold text-emerald-800 hover:bg-emerald-100/70 transition-all"
+                      className="w-full xs:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-700 transition-all"
                     >
                       <span>{profile.secondary_cta_text}</span>
                     </a>
@@ -354,7 +338,7 @@ export const LandingPage: React.FC = () => {
                       href={cvHref}
                       target={isAnchorCv ? undefined : '_blank'}
                       rel={isAnchorCv ? undefined : 'noopener noreferrer'}
-                      className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-slate-700 hover:border-emerald-300 hover:text-emerald-700 transition-all"
+                      className="w-full xs:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-slate-200/80 bg-slate-50/80 px-5 py-3 text-sm font-semibold text-slate-600 hover:border-emerald-200 hover:bg-emerald-50/60 hover:text-emerald-700 transition-all"
                     >
                       <Download className="h-4 w-4 text-emerald-600" />
                       <span>{profile.cv_button_text}</span>
@@ -363,395 +347,413 @@ export const LandingPage: React.FC = () => {
                 </div>
               </motion.div>
 
-              {/* Right Column — Profile Photo */}
+              {/* Right Column — Soft Minimalist Squircle Portrait */}
               <motion.div
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5, delay: 0.1 }}
-                className="lg:col-span-5"
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                className="lg:col-span-5 order-1 lg:order-2"
               >
-                <div className="relative mx-auto max-w-md">
-                  <div className="absolute -inset-3 rounded-[2rem] bg-gradient-to-tr from-emerald-100 via-emerald-50 to-transparent -z-10" />
-                  <div className="overflow-hidden rounded-3xl border-2 border-emerald-100 bg-[#F4FAF7] shadow-card">
-                    {profile.profile_photo_url ? (
-                      <img
-                        src={profile.profile_photo_url}
-                        alt={profile.full_name}
-                        className="aspect-[4/4.5] w-full object-cover"
-                      />
-                    ) : (
-                      <div className="aspect-[4/4.5] w-full flex flex-col items-center justify-center bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] p-8 text-center">
-                        <div className="flex h-28 w-28 items-center justify-center rounded-3xl bg-emerald-600 text-4xl font-extrabold text-white shadow-md">
-                          {initials || 'FA'}
+                <div className="relative mx-auto max-w-[260px] sm:max-w-[310px] lg:max-w-[340px]">
+                  {/* Soft Pastel Halo */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute -inset-3 rounded-[2.4rem] bg-gradient-to-tr from-emerald-100/70 via-teal-50/50 to-transparent -z-10 blur-sm"
+                  />
+
+                  <div className="group overflow-hidden rounded-[2rem] border border-slate-200/75 bg-white p-2.5 shadow-[0_20px_50px_-15px_rgba(15,23,42,0.08)]">
+                    <div className="relative overflow-hidden rounded-[1.5rem] bg-[#F4FAF7]">
+                      {profile.profile_photo_url ? (
+                        <img
+                          src={profile.profile_photo_url}
+                          alt={profile.full_name}
+                          className="aspect-[4/4.4] w-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className="aspect-[4/4.4] w-full flex flex-col items-center justify-center bg-gradient-to-br from-[#ECFDF5] to-[#E6F7F0] p-8 text-center">
+                          <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-600 text-2xl font-extrabold text-white shadow-sm">
+                            {initials || 'MH'}
+                          </div>
+                          <p className="mt-3 text-sm font-bold text-slate-800">
+                            {profile.full_name}
+                          </p>
                         </div>
-                        <p className="mt-4 text-lg font-bold text-slate-900">
-                          {profile.full_name}
-                        </p>
+                      )}
+
+                      {/* Floating Minimal Glass Pill inside bottom of frame */}
+                      <div className="absolute bottom-3 inset-x-3 flex items-center justify-between gap-2 rounded-2xl border border-white/80 bg-white/88 px-3.5 py-2 shadow-sm backdrop-blur-md">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+                          <span className="truncate text-xs font-semibold text-slate-800">
+                            Finance &amp; Accounting
+                          </span>
+                        </div>
+                        {profile.location && (
+                          <span className="hidden xs:inline-flex items-center gap-1 truncate text-[11px] font-medium text-slate-500">
+                            <MapPin className="h-3 w-3 text-emerald-500 shrink-0" />
+                            <span className="truncate max-w-[95px]">
+                              {profile.location.split(',')[0]}
+                            </span>
+                          </span>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
                 </div>
               </motion.div>
             </div>
 
-            {/* 4 Highlight Metric Cards */}
+            {/* Minimalist Unified Stats Bar */}
             {profile.metrics && profile.metrics.length > 0 && (
               <motion.div
                 initial="hidden"
                 whileInView="visible"
                 viewport={{ once: true, amount: 0.2 }}
                 variants={fadeUp}
-                className="mt-14 lg:mt-16 grid grid-cols-2 gap-4 lg:grid-cols-4"
+                className="mt-14 sm:mt-16 rounded-[28px] border border-slate-200/70 bg-[#FAFAFA]/90 p-6 sm:p-8"
               >
-                {profile.metrics.map((metric, idx) => (
-                  <div
-                    key={`${metric.label}-${idx}`}
-                    className="group rounded-2xl border border-emerald-100 bg-[#F4FAF7]/90 p-5 sm:p-6 shadow-card hover:border-emerald-300 hover:bg-white hover:shadow-card-hover transition-all"
-                  >
-                    <p className="text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums tracking-tight">
-                      {metric.value}
-                    </p>
-                    <p className="mt-1.5 text-xs sm:text-sm font-semibold text-slate-600">
-                      {metric.label}
-                    </p>
-                  </div>
-                ))}
+                <div className="grid grid-cols-2 gap-y-6 gap-x-4 lg:grid-cols-4 lg:divide-x lg:divide-slate-200/70">
+                  {profile.metrics.map((metric, idx) => (
+                    <div
+                      key={`${metric.label}-${idx}`}
+                      className="text-center lg:px-5 first:lg:pl-0 last:lg:pr-0"
+                    >
+                      <p className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">
+                        {metric.value}
+                      </p>
+                      <p className="mt-1 text-xs sm:text-[13px] font-medium text-slate-500">
+                        {metric.label}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </motion.div>
             )}
           </div>
         </section>
 
         {/* ================================================================
-            2. ABOUT SECTION (Soft Mint #F4FAF7)
+            2. ABOUT SECTION — Clean Minimalist Bento
         ================================================================ */}
-        <section id="about" className="scroll-mt-20 bg-[#F4FAF7] py-20 lg:py-24 border-y border-emerald-100/70">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section id="about" className="scroll-mt-24 py-16 sm:py-24">
+          <div className={CONTAINER}>
             <motion.div
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true, amount: 0.2 }}
+              viewport={{ once: true, amount: 0.15 }}
               variants={fadeUp}
-              className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start"
+              className="space-y-10 sm:space-y-12"
             >
-              <div className="lg:col-span-5 space-y-4">
-                {profile.about_badge && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    {profile.about_badge}
-                  </span>
-                )}
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 leading-tight">
-                  {profile.about_title}
-                </h2>
+              {/* Clean Editorial Intro */}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-12 items-start">
+                <div className="lg:col-span-5 space-y-3">
+                  {profile.about_badge && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-700">
+                      {profile.about_badge}
+                    </span>
+                  )}
+                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-slate-900 leading-snug">
+                    {profile.about_title}
+                  </h2>
+                </div>
+
                 {profile.about_description && (
-                  <div className="whitespace-pre-line text-base text-slate-600 leading-relaxed pt-1">
+                  <div className="lg:col-span-7 whitespace-pre-line text-sm sm:text-[15.5px] text-slate-500 leading-relaxed">
                     {profile.about_description}
                   </div>
                 )}
               </div>
 
-              <div className="lg:col-span-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {profile.about_highlights.map((item, idx) => (
-                  <div
-                    key={`${item.title}-${idx}`}
-                    className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-card hover:border-emerald-300 hover:shadow-card-hover transition-all"
-                  >
-                    <div className="mb-3.5 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECFDF5] text-emerald-600">
-                      <CheckCircle2 className="h-5 w-5" />
-                    </div>
-                    <h3 className="text-base font-bold text-slate-900 leading-snug">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                      {item.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              {/* Soft Bento Pillars */}
+              {profile.about_highlights.length > 0 && (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {profile.about_highlights.map((item, idx) => {
+                    const { Icon } = getHighlightFinanceMeta(item.title, idx);
+                    return (
+                      <div
+                        key={`${item.title}-${idx}`}
+                        className="group rounded-[26px] border border-slate-200/65 bg-[#F8FAF9] p-6 hover:border-emerald-200/90 hover:bg-white hover:shadow-[0_14px_36px_-12px_rgba(5,150,105,0.1)] transition-all duration-300"
+                      >
+                        <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-emerald-100 bg-white text-emerald-600 shadow-xs group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <h3 className="text-[15.5px] sm:text-base font-bold text-slate-900 leading-snug">
+                          {item.title}
+                        </h3>
+                        <p className="mt-2 text-xs sm:text-sm text-slate-500 leading-relaxed">
+                          {item.description}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </motion.div>
           </div>
         </section>
 
         {/* ================================================================
-            3. SKILLS & SOFTWARE TOOLS (Pure White #FFFFFF)
+            3. SKILLS & TOOLS — Minimalist Pill Tag Cloud Bento
         ================================================================ */}
         {groupedSkills.length > 0 && (
-          <section id="skills" className="scroll-mt-20 bg-white py-20 lg:py-24">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <section id="skills" className="scroll-mt-24 py-16 sm:py-24 bg-[#FAFAFA]/70">
+            <div className={CONTAINER}>
               <motion.div
                 initial="hidden"
                 whileInView="visible"
                 viewport={{ once: true, amount: 0.15 }}
                 variants={fadeUp}
-                className="mx-auto max-w-3xl text-center space-y-3"
+                className="max-w-2xl space-y-3"
               >
                 {profile.skills_badge && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-[#ECFDF5] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
-                    <Layers className="h-3.5 w-3.5" />
+                  <span className="inline-flex items-center rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-700">
                     {profile.skills_badge}
                   </span>
                 )}
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900">
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-slate-900">
                   {profile.skills_title}
                 </h2>
                 {profile.skills_subtitle && (
-                  <p className="text-base text-slate-600 leading-relaxed">
+                  <p className="text-sm sm:text-[15.5px] text-slate-500 leading-relaxed">
                     {profile.skills_subtitle}
                   </p>
                 )}
               </motion.div>
 
-              <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
-                {groupedSkills.map((group) => (
-                  <motion.div
-                    key={group.category}
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={{ once: true, amount: 0.15 }}
-                    variants={fadeUp}
-                    className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 shadow-card hover:border-emerald-200 transition-all"
-                  >
-                    <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] text-emerald-600">
-                        <BarChart3 className="h-5 w-5" />
-                      </div>
-                      <h3 className="text-lg font-bold text-slate-900">{group.category}</h3>
-                    </div>
-
-                    <div className="mt-4 space-y-2.5">
-                      {group.items.map((skill) => (
-                        <div
-                          key={skill.id}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-[#F4FAF7]/60 px-4 py-2.5 hover:border-emerald-200 hover:bg-[#ECFDF5]/60 transition-colors"
-                        >
-                          <span className="text-sm font-semibold text-slate-800">
-                            {skill.name}
-                          </span>
-                          {skill.level_badge && (
-                            <span className="shrink-0 rounded-full border border-emerald-200 bg-white px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                              {skill.level_badge}
-                            </span>
-                          )}
+              <div className="mt-10 grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2">
+                {groupedSkills.map((group, groupIdx) => {
+                  const { Icon } = getSkillCategoryFinanceMeta(group.category, groupIdx);
+                  return (
+                    <motion.div
+                      key={group.category}
+                      initial="hidden"
+                      whileInView="visible"
+                      viewport={{ once: true, amount: 0.12 }}
+                      variants={fadeUp}
+                      className="rounded-[26px] border border-slate-200/70 bg-white p-6 shadow-[0_4px_24px_rgba(15,23,42,0.025)] hover:border-emerald-200/80 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+                          <Icon className="h-4 w-4" />
                         </div>
-                      ))}
-                    </div>
-                  </motion.div>
-                ))}
+                        <h3 className="text-[15.5px] sm:text-base font-bold text-slate-900">
+                          {group.category}
+                        </h3>
+                      </div>
+
+                      {/* Stylish Wrapped Pill Chips */}
+                      <div className="flex flex-wrap gap-2">
+                        {group.items.map((skill) => {
+                          const { dotClass } = getSkillLevelMeta(skill.level_badge);
+                          return (
+                            <span
+                              key={skill.id}
+                              title={skill.level_badge || undefined}
+                              className="inline-flex items-center gap-2 rounded-full border border-slate-200/75 bg-slate-50/70 px-3.5 py-1.5 text-xs sm:text-[13px] font-medium text-slate-700 hover:border-emerald-200 hover:bg-emerald-50/50 hover:text-slate-900 transition-colors"
+                            >
+                              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`} />
+                              <span>{skill.name}</span>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+                  );
+                })}
               </div>
             </div>
           </section>
         )}
 
         {/* ================================================================
-            4. EXPERIENCE & EDUCATION TIMELINE (Soft Mint #F4FAF7)
+            4. EXPERIENCE & EDUCATION — Clean Editorial Journey
         ================================================================ */}
         {(experiences.length > 0 || educations.length > 0) && (
-          <section
-            id="experience"
-            className="scroll-mt-20 bg-[#F4FAF7] py-20 lg:py-24 border-y border-emerald-100/70"
-          >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-                <div className="max-w-2xl space-y-3">
+          <section id="experience" className="scroll-mt-24 py-16 sm:py-24">
+            <div className={CONTAINER}>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+                <div className="max-w-xl space-y-3">
                   {profile.experience_badge && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
-                      <Briefcase className="h-3.5 w-3.5" />
+                    <span className="inline-flex items-center rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-700">
                       {profile.experience_badge}
                     </span>
                   )}
-                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900">
+                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-slate-900">
                     {profile.experience_title}
                   </h2>
                   {profile.experience_subtitle && (
-                    <p className="text-base text-slate-600 leading-relaxed">
+                    <p className="text-sm sm:text-[15.5px] text-slate-500 leading-relaxed">
                       {profile.experience_subtitle}
                     </p>
                   )}
                 </div>
 
-                {/* Filter Tabs */}
-                <div className="inline-flex rounded-xl border border-emerald-200 bg-white p-1 self-start">
-                  <button
-                    type="button"
-                    onClick={() => setTimelineTab('all')}
-                    className={`rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
-                      timelineTab === 'all'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'text-slate-600 hover:text-emerald-700'
-                    }`}
-                  >
-                    Semua
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTimelineTab('experience')}
-                    className={`rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
-                      timelineTab === 'experience'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'text-slate-600 hover:text-emerald-700'
-                    }`}
-                  >
-                    Pengalaman ({experiences.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTimelineTab('education')}
-                    className={`rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
-                      timelineTab === 'education'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'text-slate-600 hover:text-emerald-700'
-                    }`}
-                  >
-                    Pendidikan ({educations.length})
-                  </button>
+                {/* Minimalist Pill Switcher */}
+                <div className="inline-flex self-start rounded-full bg-slate-100 p-1">
+                  {(
+                    [
+                      { key: 'all', label: 'Semua' },
+                      { key: 'experience', label: `Karier (${experiences.length})` },
+                      { key: 'education', label: `Pendidikan (${educations.length})` },
+                    ] as const
+                  ).map((tab) => {
+                    const active = timelineTab === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setTimelineTab(tab.key)}
+                        className={`relative rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                          active ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="journeySwitchPill"
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-full bg-white shadow-xs"
+                          />
+                        )}
+                        <span className="relative z-10">{tab.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               <div
-                className={`mt-12 grid grid-cols-1 gap-8 ${
+                className={`mt-10 grid grid-cols-1 gap-6 ${
                   timelineTab === 'all' && experiences.length > 0 && educations.length > 0
                     ? 'lg:grid-cols-2'
-                    : 'max-w-4xl'
+                    : 'max-w-3xl'
                 }`}
               >
-                {/* Work Experiences Column */}
+                {/* Work Experience List */}
                 {(timelineTab === 'all' || timelineTab === 'experience') &&
                   experiences.length > 0 && (
-                    <div className="space-y-5">
-                      <div className="flex items-center gap-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                          <Briefcase className="h-4 w-4" />
+                    <div className="space-y-4">
+                      {timelineTab === 'all' && (
+                        <div className="flex items-center gap-2 px-1 text-xs font-bold uppercase tracking-wider text-slate-400">
+                          <Briefcase className="h-3.5 w-3.5 text-emerald-600" />
+                          <span>Pengalaman Kerja</span>
                         </div>
-                        <h3 className="text-xl font-bold text-slate-900">
-                          Pengalaman Kerja & Magang
-                        </h3>
-                      </div>
+                      )}
 
-                      <div className="relative border-l-2 border-emerald-200 pl-6 space-y-6 ml-4">
-                        {experiences.map((exp) => (
-                          <motion.div
-                            key={exp.id}
-                            initial="hidden"
-                            whileInView="visible"
-                            viewport={{ once: true, amount: 0.15 }}
-                            variants={fadeUp}
-                            className="relative rounded-2xl border border-emerald-100 bg-white p-6 shadow-card hover:border-emerald-300 transition-all"
-                          >
-                            <span className="absolute -left-[33px] top-7 h-4 w-4 rounded-full border-4 border-[#F4FAF7] bg-emerald-600" />
+                      {experiences.map((exp) => (
+                        <motion.div
+                          key={exp.id}
+                          initial="hidden"
+                          whileInView="visible"
+                          viewport={{ once: true, amount: 0.12 }}
+                          variants={fadeUp}
+                          className="rounded-[26px] border border-slate-200/70 bg-white p-5 sm:p-6 shadow-[0_4px_24px_rgba(15,23,42,0.025)] hover:border-emerald-200/80 transition-all"
+                        >
+                          <div className="flex items-start gap-3.5">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-[#F8FAF9]">
+                              {exp.logo_url ? (
+                                <img
+                                  src={exp.logo_url}
+                                  alt={exp.company_name}
+                                  className="h-full w-full object-contain p-1.5"
+                                />
+                              ) : (
+                                <Building2 className="h-5 w-5 text-emerald-600" />
+                              )}
+                            </div>
 
-                            <div className="flex items-start gap-4">
-                              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                                {exp.logo_url ? (
-                                  <img
-                                    src={exp.logo_url}
-                                    alt={exp.company_name}
-                                    className="h-full w-full object-contain p-1"
-                                  />
-                                ) : (
-                                  <Building2 className="h-6 w-6 text-emerald-600" />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-emerald-600">
+                                  {exp.period}
+                                </span>
+                                {exp.employment_type && (
+                                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                                    {exp.employment_type}
+                                  </span>
                                 )}
                               </div>
 
-                              <div className="flex-1 min-w-0">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-0.5 text-xs font-bold text-emerald-700">
-                                    <Calendar className="h-3 w-3" />
-                                    {exp.period}
-                                  </span>
-                                  {exp.employment_type && (
-                                    <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-                                      {exp.employment_type}
-                                    </span>
-                                  )}
-                                </div>
-
-                                <h4 className="mt-2 text-lg font-bold text-slate-900">
-                                  {exp.role_title}
-                                </h4>
-                                <p className="text-sm font-semibold text-emerald-700">
-                                  {exp.company_name}
-                                  {exp.location ? ` • ${exp.location}` : ''}
-                                </p>
-                              </div>
+                              <h3 className="mt-1 text-base font-bold text-slate-900 leading-snug">
+                                {exp.role_title}
+                              </h3>
+                              <p className="text-xs sm:text-[13px] font-medium text-slate-500">
+                                {exp.company_name}
+                                {exp.location ? ` · ${exp.location}` : ''}
+                              </p>
                             </div>
+                          </div>
 
-                            {exp.description && (
-                              <div className="mt-4 whitespace-pre-line text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3.5">
-                                {exp.description}
-                              </div>
-                            )}
-                          </motion.div>
-                        ))}
-                      </div>
+                          {exp.description && (
+                            <div className="mt-4 border-t border-slate-100 pt-3.5">
+                              <FormattedFinanceText text={exp.description} compact />
+                            </div>
+                          )}
+                        </motion.div>
+                      ))}
                     </div>
                   )}
 
-                {/* Educations Column */}
+                {/* Education List */}
                 {(timelineTab === 'all' || timelineTab === 'education') &&
                   educations.length > 0 && (
-                    <div className="space-y-5">
-                      <div className="flex items-center gap-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white">
-                          <GraduationCap className="h-4 w-4" />
+                    <div className="space-y-4">
+                      {timelineTab === 'all' && (
+                        <div className="flex items-center gap-2 px-1 text-xs font-bold uppercase tracking-wider text-slate-400">
+                          <GraduationCap className="h-3.5 w-3.5 text-emerald-600" />
+                          <span>Pendidikan</span>
                         </div>
-                        <h3 className="text-xl font-bold text-slate-900">Riwayat Pendidikan</h3>
-                      </div>
+                      )}
 
-                      <div className="relative border-l-2 border-emerald-200 pl-6 space-y-6 ml-4">
-                        {educations.map((edu) => (
-                          <motion.div
-                            key={edu.id}
-                            initial="hidden"
-                            whileInView="visible"
-                            viewport={{ once: true, amount: 0.15 }}
-                            variants={fadeUp}
-                            className="relative rounded-2xl border border-emerald-100 bg-white p-6 shadow-card hover:border-emerald-300 transition-all"
-                          >
-                            <span className="absolute -left-[33px] top-7 h-4 w-4 rounded-full border-4 border-[#F4FAF7] bg-emerald-700" />
+                      {educations.map((edu) => (
+                        <motion.div
+                          key={edu.id}
+                          initial="hidden"
+                          whileInView="visible"
+                          viewport={{ once: true, amount: 0.12 }}
+                          variants={fadeUp}
+                          className="rounded-[26px] border border-slate-200/70 bg-white p-5 sm:p-6 shadow-[0_4px_24px_rgba(15,23,42,0.025)] hover:border-emerald-200/80 transition-all"
+                        >
+                          <div className="flex items-start gap-3.5">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-100 bg-[#F8FAF9]">
+                              {edu.logo_url ? (
+                                <img
+                                  src={edu.logo_url}
+                                  alt={edu.institution}
+                                  className="h-full w-full object-contain p-1.5"
+                                />
+                              ) : (
+                                <GraduationCap className="h-5 w-5 text-emerald-600" />
+                              )}
+                            </div>
 
-                            <div className="flex items-start gap-4">
-                              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                                {edu.logo_url ? (
-                                  <img
-                                    src={edu.logo_url}
-                                    alt={edu.institution}
-                                    className="h-full w-full object-contain p-1"
-                                  />
-                                ) : (
-                                  <GraduationCap className="h-6 w-6 text-emerald-700" />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-emerald-600">
+                                  {edu.period}
+                                </span>
+                                {edu.gpa && (
+                                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                                    {edu.gpa}
+                                  </span>
                                 )}
                               </div>
 
-                              <div className="flex-1 min-w-0">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-0.5 text-xs font-bold text-emerald-700">
-                                    <Calendar className="h-3 w-3" />
-                                    {edu.period}
-                                  </span>
-                                  {edu.gpa && (
-                                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800 tabular-nums">
-                                      {edu.gpa}
-                                    </span>
-                                  )}
-                                </div>
-
-                                <h4 className="mt-2 text-lg font-bold text-slate-900">
-                                  {edu.degree}
-                                </h4>
-                                <p className="text-sm font-semibold text-emerald-700">
-                                  {edu.institution}
-                                </p>
-                              </div>
+                              <h3 className="mt-1 text-base font-bold text-slate-900 leading-snug">
+                                {edu.degree}
+                              </h3>
+                              <p className="text-xs sm:text-[13px] font-medium text-slate-500">
+                                {edu.institution}
+                              </p>
                             </div>
+                          </div>
 
-                            {edu.description && (
-                              <div className="mt-4 whitespace-pre-line text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3.5">
-                                {edu.description}
-                              </div>
-                            )}
-                          </motion.div>
-                        ))}
-                      </div>
+                          {edu.description && (
+                            <div className="mt-4 border-t border-slate-100 pt-3.5">
+                              <FormattedFinanceText text={edu.description} compact />
+                            </div>
+                          )}
+                        </motion.div>
+                      ))}
                     </div>
                   )}
               </div>
@@ -760,53 +762,55 @@ export const LandingPage: React.FC = () => {
         )}
 
         {/* ================================================================
-            5. PORTFOLIO / CASE STUDIES KEUANGAN (Pure White #FFFFFF)
+            5. PROJECTS / CASE STUDIES — Stylish Inset Showcase Cards
         ================================================================ */}
         {projects.length > 0 && (
-          <section id="projects" className="scroll-mt-20 bg-white py-20 lg:py-24">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="mx-auto max-w-3xl text-center space-y-3">
-                {profile.projects_badge && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-[#ECFDF5] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
-                    <FolderKanban className="h-3.5 w-3.5" />
-                    {profile.projects_badge}
-                  </span>
-                )}
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900">
-                  {profile.projects_title}
-                </h2>
-                {profile.projects_subtitle && (
-                  <p className="text-base text-slate-600 leading-relaxed">
-                    {profile.projects_subtitle}
-                  </p>
-                )}
+          <section id="projects" className="scroll-mt-24 py-16 sm:py-24 bg-[#FAFAFA]/70">
+            <div className={CONTAINER}>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+                <div className="max-w-xl space-y-3">
+                  {profile.projects_badge && (
+                    <span className="inline-flex items-center rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-700">
+                      {profile.projects_badge}
+                    </span>
+                  )}
+                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-slate-900">
+                    {profile.projects_title}
+                  </h2>
+                  {profile.projects_subtitle && (
+                    <p className="text-sm sm:text-[15.5px] text-slate-500 leading-relaxed">
+                      {profile.projects_subtitle}
+                    </p>
+                  )}
+                </div>
               </div>
 
-              {/* Dynamic Category Filters */}
+              {/* Clean Pill Filters */}
               {categories.length > 0 && (
-                <div className="mt-9 flex flex-wrap items-center justify-center gap-2">
+                <div className="mt-7 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
                   <button
                     type="button"
                     onClick={() => setSelectedCategory('all')}
-                    className={`rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+                    className={`shrink-0 rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold transition-all ${
                       selectedCategory === 'all'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'border border-slate-200 bg-white text-slate-600 hover:border-emerald-200 hover:bg-[#F4FAF7] hover:text-emerald-700'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'border border-slate-200/80 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
                     }`}
                   >
                     Semua ({projects.length})
                   </button>
                   {categories.map((cat) => {
                     const count = projects.filter((p) => p.category_id === cat.id).length;
+                    const isActive = selectedCategory === cat.id;
                     return (
                       <button
                         key={cat.id}
                         type="button"
                         onClick={() => setSelectedCategory(cat.id)}
-                        className={`rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
-                          selectedCategory === cat.id
-                            ? 'bg-emerald-600 text-white shadow-sm'
-                            : 'border border-slate-200 bg-white text-slate-600 hover:border-emerald-200 hover:bg-[#F4FAF7] hover:text-emerald-700'
+                        className={`shrink-0 rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold transition-all ${
+                          isActive
+                            ? 'bg-slate-900 text-white shadow-xs'
+                            : 'border border-slate-200/80 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
                         }`}
                       >
                         {cat.name} ({count})
@@ -816,15 +820,15 @@ export const LandingPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Case Studies Grid */}
+              {/* Showcase Grid */}
               {filteredProjects.length === 0 ? (
-                <div className="mt-12 rounded-2xl border border-dashed border-slate-200 bg-[#F4FAF7] py-12 text-center">
-                  <p className="text-sm font-medium text-slate-600">
+                <div className="mt-10 rounded-[28px] border border-dashed border-slate-200 bg-white py-12 text-center">
+                  <p className="text-sm text-slate-500">
                     Belum ada studi kasus pada kategori ini.
                   </p>
                 </div>
               ) : (
-                <div className="mt-12 grid grid-cols-1 gap-7 md:grid-cols-2">
+                <div className="mt-8 grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2">
                   {filteredProjects.map((proj) => {
                     const catName = proj.category_id
                       ? categoryNameMap.get(proj.category_id)
@@ -834,79 +838,76 @@ export const LandingPage: React.FC = () => {
                       <motion.article
                         key={proj.id}
                         layout
-                        initial={{ opacity: 0, y: 16 }}
+                        initial={{ opacity: 0, y: 14 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.3 }}
                         onClick={() => setActiveProject(proj)}
-                        className="group cursor-pointer flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card hover:border-emerald-300 hover:shadow-card-hover transition-all"
+                        className="group cursor-pointer flex flex-col rounded-[28px] border border-slate-200/75 bg-white p-3 shadow-[0_6px_28px_rgba(15,23,42,0.03)] hover:border-emerald-200 hover:shadow-[0_18px_40px_-14px_rgba(5,150,105,0.13)] hover:-translate-y-1 transition-all duration-300"
                       >
-                        {/* Thumbnail */}
-                        <div className="relative aspect-[16/9.5] w-full overflow-hidden bg-[#F4FAF7] border-b border-slate-100">
+                        {/* Inset Cushioned Cover */}
+                        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[20px] bg-[#F4FAF7]">
                           {proj.thumbnail_url ? (
                             <img
                               src={proj.thumbnail_url}
                               alt={proj.title}
-                              className="h-full w-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                              className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5]">
-                              <BarChart3 className="h-12 w-12 text-emerald-600/70" />
-                            </div>
+                            <ProjectFinanceCoverSvg categoryName={catName} title={proj.title} />
                           )}
 
-                          <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                          <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                             {catName ? (
-                              <span className="rounded-full bg-white/95 backdrop-blur-sm border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800 shadow-sm">
+                              <span className="rounded-full bg-white/92 backdrop-blur-md px-3 py-1 text-[11px] font-semibold text-slate-800 shadow-xs">
                                 {catName}
                               </span>
                             ) : (
                               <span />
                             )}
+
                             {proj.is_featured && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50/95 backdrop-blur-sm border border-amber-200 px-2.5 py-1 text-xs font-bold text-amber-700 shadow-sm">
-                                <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
-                                Featured
+                              <span className="inline-flex items-center gap-1 rounded-full bg-white/92 backdrop-blur-md px-2.5 py-1 text-[11px] font-semibold text-amber-700 shadow-xs">
+                                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                <span>Featured</span>
                               </span>
                             )}
                           </div>
                         </div>
 
-                        {/* Content */}
-                        <div className="flex flex-1 flex-col p-6">
+                        {/* Minimalist Body */}
+                        <div className="flex flex-1 flex-col px-2.5 pt-4 pb-2">
                           {proj.result_metric && (
-                            <div className="mb-3 inline-flex items-center gap-1.5 self-start rounded-lg border border-emerald-200 bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-emerald-800 tabular-nums">
-                              <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
-                              {proj.result_metric}
+                            <div className="mb-2.5 inline-flex items-center gap-1.5 self-start rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                              <TrendingUp className="h-3.5 w-3.5" />
+                              <span>{proj.result_metric}</span>
                             </div>
                           )}
 
-                          <h3 className="text-xl font-bold text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug">
-                            {proj.title}
-                          </h3>
+                          <div className="flex items-start justify-between gap-3">
+                            <h3 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug">
+                              {proj.title}
+                            </h3>
+                            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+                              <ArrowUpRight className="h-4 w-4" />
+                            </span>
+                          </div>
 
-                          <p className="mt-2.5 text-sm text-slate-600 line-clamp-3 leading-relaxed">
+                          <p className="mt-2 text-xs sm:text-[13.5px] text-slate-500 line-clamp-2 leading-relaxed">
                             {proj.summary}
                           </p>
 
-                          <div className="mt-auto pt-5 space-y-4">
-                            {proj.tools && proj.tools.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5">
-                                {proj.tools.map((tool, index) => (
-                                  <span
-                                    key={`${tool}-${index}`}
-                                    className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700"
-                                  >
-                                    {tool}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-
-                            <div className="flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs font-bold text-emerald-700">
-                              <span>Baca Detail Studi Kasus</span>
-                              <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                          {proj.tools && proj.tools.length > 0 && (
+                            <div className="mt-auto pt-4 flex flex-wrap gap-1.5">
+                              {proj.tools.slice(0, 4).map((tool, index) => (
+                                <span
+                                  key={`${tool}-${index}`}
+                                  className="rounded-full bg-slate-100/80 px-2.5 py-1 text-[11px] font-medium text-slate-600"
+                                >
+                                  {tool}
+                                </span>
+                              ))}
                             </div>
-                          </div>
+                          )}
                         </div>
                       </motion.article>
                     );
@@ -918,83 +919,74 @@ export const LandingPage: React.FC = () => {
         )}
 
         {/* ================================================================
-            6. CERTIFICATIONS & LICENSES (Soft Mint #F4FAF7)
+            6. CERTIFICATIONS — Clean Minimalist 2-Column Bento
         ================================================================ */}
         {certifications.length > 0 && (
-          <section
-            id="certifications"
-            className="scroll-mt-20 bg-[#F4FAF7] py-20 lg:py-24 border-y border-emerald-100/70"
-          >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="mx-auto max-w-3xl text-center space-y-3">
+          <section id="certifications" className="scroll-mt-24 py-16 sm:py-24">
+            <div className={CONTAINER}>
+              <div className="max-w-xl space-y-3">
                 {profile.certifications_badge && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
-                    <Award className="h-3.5 w-3.5" />
+                  <span className="inline-flex items-center rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-700">
                     {profile.certifications_badge}
                   </span>
                 )}
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900">
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-slate-900">
                   {profile.certifications_title}
                 </h2>
                 {profile.certifications_subtitle && (
-                  <p className="text-base text-slate-600 leading-relaxed">
+                  <p className="text-sm sm:text-[15.5px] text-slate-500 leading-relaxed">
                     {profile.certifications_subtitle}
                   </p>
                 )}
               </div>
 
-              <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {certifications.map((cert) => (
                   <motion.div
                     key={cert.id}
                     initial="hidden"
                     whileInView="visible"
-                    viewport={{ once: true, amount: 0.15 }}
+                    viewport={{ once: true, amount: 0.12 }}
                     variants={fadeUp}
                     onClick={() => setActiveCert(cert)}
-                    className="group cursor-pointer flex flex-col overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-card hover:border-emerald-300 hover:shadow-card-hover transition-all"
+                    className="group cursor-pointer flex items-center gap-4 rounded-[26px] border border-slate-200/75 bg-white p-3.5 shadow-[0_4px_24px_rgba(15,23,42,0.025)] hover:border-emerald-200 hover:shadow-[0_14px_34px_-12px_rgba(5,150,105,0.12)] transition-all duration-300"
                   >
-                    <div className="relative aspect-[16/11] w-full overflow-hidden bg-slate-50 border-b border-slate-100">
+                    {/* Compact Inset Certificate Preview */}
+                    <div className="h-20 w-24 sm:h-22 sm:w-28 shrink-0 overflow-hidden rounded-2xl bg-[#F4FAF7] border border-slate-100 flex items-center justify-center">
                       {cert.image_url ? (
                         <img
                           src={cert.image_url}
                           alt={cert.name}
-                          className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5]">
-                          <Award className="h-12 w-12 text-emerald-600" />
-                        </div>
+                        <Award className="h-7 w-7 text-emerald-600" />
                       )}
-                      <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/25 transition-colors flex items-center justify-center">
-                        <span className="opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-md">
-                          <Eye className="h-3.5 w-3.5 text-emerald-600" />
-                          Preview Sertifikat
-                        </span>
-                      </div>
                     </div>
 
-                    <div className="flex flex-1 flex-col p-5">
-                      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-emerald-700">
-                        <span className="truncate">{cert.issuer}</span>
-                        <span className="shrink-0 rounded-md bg-[#ECFDF5] px-2 py-0.5 font-bold tabular-nums">
-                          {cert.issue_year}
+                    <div className="min-w-0 flex-1 pr-1">
+                      <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
+                        <span className="truncate text-emerald-600 font-semibold">
+                          {cert.issuer}
                         </span>
+                        <span>·</span>
+                        <span className="shrink-0 tabular-nums">{cert.issue_year}</span>
                       </div>
 
-                      <h3 className="mt-2 text-base font-bold text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug">
+                      <h3 className="mt-1 text-sm sm:text-[15px] font-bold text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug line-clamp-2">
                         {cert.name}
                       </h3>
 
                       {cert.credential_id && (
-                        <div className="mt-auto pt-4">
-                          <p className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] text-slate-600 max-w-full truncate">
-                            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                            <span className="truncate">{cert.credential_id}</span>
-                          </p>
-                        </div>
+                        <p className="mt-1.5 truncate font-mono text-[11px] text-slate-400">
+                          {cert.credential_id}
+                        </p>
                       )}
                     </div>
+
+                    <span className="hidden xs:flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-400 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+                      <ArrowUpRight className="h-4 w-4" />
+                    </span>
                   </motion.div>
                 ))}
               </div>
@@ -1003,283 +995,278 @@ export const LandingPage: React.FC = () => {
         )}
 
         {/* ================================================================
-            7. CONTACT SECTION (Pure White #FFFFFF)
+            7. CONTACT SECTION — Soft, Light, Friendly Minimalist Card
         ================================================================ */}
-        <section id="contact" className="scroll-mt-20 bg-white py-20 lg:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-              {/* Contact Info & Shortcuts */}
-              <motion.div
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.2 }}
-                variants={fadeUp}
-                className="lg:col-span-5 space-y-6"
-              >
-                {profile.contact_badge && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-[#ECFDF5] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
-                    <Mail className="h-3.5 w-3.5" />
-                    {profile.contact_badge}
-                  </span>
-                )}
-
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 leading-tight">
-                  {profile.contact_title}
-                </h2>
-
-                {profile.contact_subtitle && (
-                  <p className="text-base text-slate-600 leading-relaxed">
-                    {profile.contact_subtitle}
-                  </p>
-                )}
-
-                {/* Direct Contact Shortcuts */}
-                <div className="space-y-3 pt-2">
-                  {profile.email && (
-                    <a
-                      href={`mailto:${profile.email}`}
-                      className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-[#F4FAF7]/60 p-4 hover:border-emerald-300 hover:bg-[#ECFDF5] transition-all group"
-                    >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                        <Mail className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                          Email Resmi
-                        </p>
-                        <p className="truncate text-sm font-bold text-slate-900 group-hover:text-emerald-700">
-                          {profile.email}
-                        </p>
-                      </div>
-                      <ExternalLink className="h-4 w-4 text-slate-400 group-hover:text-emerald-600" />
-                    </a>
-                  )}
-
-                  {cleanWhatsapp && (
-                    <a
-                      href={`https://wa.me/${cleanWhatsapp}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-[#F4FAF7]/60 p-4 hover:border-emerald-300 hover:bg-[#ECFDF5] transition-all group"
-                    >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                        <MessageCircle className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                          WhatsApp Langsung
-                        </p>
-                        <p className="truncate text-sm font-bold text-slate-900 group-hover:text-emerald-700 tabular-nums">
-                          +{cleanWhatsapp}
-                        </p>
-                      </div>
-                      <ExternalLink className="h-4 w-4 text-slate-400 group-hover:text-emerald-600" />
-                    </a>
-                  )}
-
-                  {profile.linkedin_url && (
-                    <a
-                      href={profile.linkedin_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-[#F4FAF7]/60 p-4 hover:border-emerald-300 hover:bg-[#ECFDF5] transition-all group"
-                    >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white">
-                        <Linkedin className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                          LinkedIn Profesional
-                        </p>
-                        <p className="truncate text-sm font-bold text-slate-900 group-hover:text-emerald-700">
-                          {profile.linkedin_label || profile.linkedin_url}
-                        </p>
-                      </div>
-                      <ExternalLink className="h-4 w-4 text-slate-400 group-hover:text-emerald-600" />
-                    </a>
-                  )}
-
-                  {profile.location && (
-                    <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-emerald-700">
-                        <MapPin className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                          Domisili
-                        </p>
-                        <p className="text-sm font-bold text-slate-900">{profile.location}</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-
-              {/* Contact Message Form */}
-              <motion.div
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.2 }}
-                variants={fadeUp}
-                className="lg:col-span-7"
-              >
-                <form
-                  onSubmit={handleContactSubmit}
-                  className="rounded-3xl border border-emerald-100 bg-[#F4FAF7] p-6 sm:p-8 lg:p-10 shadow-card space-y-5"
-                >
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-900">Kirim Pesan Langsung</h3>
-                    <p className="mt-1 text-sm text-slate-600">
-                      Isi formulir di bawah ini untuk undangan rekrutmen, konsultasi, atau diskusi
-                      profesional.
-                    </p>
+        <section id="contact" className="scroll-mt-24 py-12 sm:py-20">
+          <div className={CONTAINER}>
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.15 }}
+              variants={fadeUp}
+              className="rounded-[32px] border border-slate-200/70 bg-[#F8FAF9] p-6 sm:p-10 lg:p-12"
+            >
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
+                {/* Left Column — Friendly Intro & Direct Pills */}
+                <div className="lg:col-span-5 space-y-6">
+                  <div className="space-y-3">
+                    {profile.contact_badge && (
+                      <span className="inline-flex items-center rounded-full bg-white border border-slate-200/70 px-3.5 py-1 text-xs font-semibold text-emerald-700">
+                        {profile.contact_badge}
+                      </span>
+                    )}
+                    <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-slate-900 leading-snug">
+                      {profile.contact_title}
+                    </h2>
+                    {profile.contact_subtitle && (
+                      <p className="text-sm sm:text-[15px] text-slate-500 leading-relaxed">
+                        {profile.contact_subtitle}
+                      </p>
+                    )}
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {/* Minimalist Direct Channels */}
+                  <div className="space-y-2.5">
+                    {profile.email && (
+                      <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200/70 bg-white p-3.5 shadow-xs">
+                        <a
+                          href={`mailto:${profile.email}`}
+                          className="flex items-center gap-3 min-w-0 flex-1 group"
+                        >
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                            <Mail className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-medium text-slate-400">Email</p>
+                            <p className="truncate text-xs sm:text-[13.5px] font-semibold text-slate-800 group-hover:text-emerald-700">
+                              {profile.email}
+                            </p>
+                          </div>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyEmail(profile.email)}
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+                          title="Salin Email"
+                          aria-label="Salin alamat email"
+                        >
+                          {copiedEmail ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    )}
+
+                    {cleanWhatsapp && (
+                      <a
+                        href={`https://wa.me/${cleanWhatsapp}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white p-3.5 shadow-xs hover:border-emerald-200 transition-colors group"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                            <MessageCircle className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-medium text-slate-400">WhatsApp</p>
+                            <p className="truncate text-xs sm:text-[13.5px] font-semibold text-slate-800 group-hover:text-emerald-700 tabular-nums">
+                              +{cleanWhatsapp}
+                            </p>
+                          </div>
+                        </div>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-emerald-600" />
+                      </a>
+                    )}
+
+                    {profile.linkedin_url && (
+                      <a
+                        href={profile.linkedin_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white p-3.5 shadow-xs hover:border-emerald-200 transition-colors group"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                            <Linkedin className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-medium text-slate-400">LinkedIn</p>
+                            <p className="truncate text-xs sm:text-[13.5px] font-semibold text-slate-800 group-hover:text-emerald-700">
+                              {profile.linkedin_label || profile.linkedin_url}
+                            </p>
+                          </div>
+                        </div>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-emerald-600" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {/* Right Column — Clean Minimal White Form */}
+                <div className="lg:col-span-7">
+                  <form
+                    onSubmit={handleContactSubmit}
+                    className="rounded-[26px] border border-slate-200/70 bg-white p-5 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.03)] space-y-4"
+                  >
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="contact-name"
+                          className="block text-xs font-semibold text-slate-600 mb-1.5"
+                        >
+                          Nama
+                        </label>
+                        <input
+                          id="contact-name"
+                          type="text"
+                          required
+                          value={senderName}
+                          onChange={(e) => setSenderName(e.target.value)}
+                          placeholder="Nama lengkap / perusahaan"
+                          className="w-full rounded-2xl border border-slate-200/80 bg-slate-50/60 px-4 py-3 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15 transition-colors"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="contact-email"
+                          className="block text-xs font-semibold text-slate-600 mb-1.5"
+                        >
+                          Email
+                        </label>
+                        <input
+                          id="contact-email"
+                          type="email"
+                          required
+                          value={senderEmail}
+                          onChange={(e) => setSenderEmail(e.target.value)}
+                          placeholder="nama@email.com"
+                          className="w-full rounded-2xl border border-slate-200/80 bg-slate-50/60 px-4 py-3 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15 transition-colors"
+                        />
+                      </div>
+                    </div>
+
                     <div>
                       <label
-                        htmlFor="contact-name"
-                        className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+                        htmlFor="contact-subject"
+                        className="block text-xs font-semibold text-slate-600 mb-1.5"
                       >
-                        Nama Lengkap *
+                        Subjek
                       </label>
                       <input
-                        id="contact-name"
+                        id="contact-subject"
                         type="text"
                         required
-                        value={senderName}
-                        onChange={(e) => setSenderName(e.target.value)}
-                        placeholder="Nama Anda / Perusahaan"
-                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        value={subject}
+                        onChange={(e) => setSubject(e.target.value)}
+                        placeholder="Topik diskusi atau peluang kerja"
+                        className="w-full rounded-2xl border border-slate-200/80 bg-slate-50/60 px-4 py-3 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15 transition-colors"
                       />
                     </div>
 
                     <div>
                       <label
-                        htmlFor="contact-email"
-                        className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
+                        htmlFor="contact-message"
+                        className="block text-xs font-semibold text-slate-600 mb-1.5"
                       >
-                        Alamat Email *
+                        Pesan
                       </label>
-                      <input
-                        id="contact-email"
-                        type="email"
+                      <textarea
+                        id="contact-message"
+                        rows={4}
                         required
-                        value={senderEmail}
-                        onChange={(e) => setSenderEmail(e.target.value)}
-                        placeholder="nama@perusahaan.com"
-                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                        value={messageText}
+                        onChange={(e) => setMessageText(e.target.value)}
+                        placeholder="Tulis pesanmu di sini..."
+                        className="w-full rounded-2xl border border-slate-200/80 bg-slate-50/60 px-4 py-3 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15 transition-colors resize-y"
                       />
                     </div>
-                  </div>
 
-                  <div>
-                    <label
-                      htmlFor="contact-subject"
-                      className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-                    >
-                      Subjek *
-                    </label>
-                    <input
-                      id="contact-subject"
-                      type="text"
-                      required
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                      placeholder="Misal: Peluang Karier Financial Analyst / Diskusi Proyek Pajak"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="contact-message"
-                      className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-                    >
-                      Pesan *
-                    </label>
-                    <textarea
-                      id="contact-message"
-                      rows={5}
-                      required
-                      value={messageText}
-                      onChange={(e) => setMessageText(e.target.value)}
-                      placeholder="Tuliskan detail pesan Anda..."
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 resize-y"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={sendingMsg}
-                    className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-emerald-600 px-7 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60 transition-all"
-                  >
-                    {sendingMsg ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Mengirim Pesan...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-4 w-4" />
-                        <span>Kirim Pesan Sekarang</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-              </motion.div>
-            </div>
+                    <div className="pt-1 flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={sendingMsg}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 px-7 py-3 text-sm font-semibold text-white shadow-xs hover:bg-emerald-600 disabled:opacity-60 transition-colors"
+                      >
+                        {sendingMsg ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span>Mengirim...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Send className="h-3.5 w-3.5" />
+                            <span>Kirim Pesan</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </motion.div>
           </div>
         </section>
       </main>
 
       {/* ================================================================
-          FOOTER (Dynamic Brand, Tagline & Copyright)
+          MINIMALIST LIGHT FOOTER (Clean, No Admin Clutter)
       ================================================================ */}
-      <footer className="border-t border-emerald-100 bg-[#F4FAF7]">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8 border-b border-emerald-200/60">
-            <div className="space-y-2 max-w-md">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                  <BarChart3 className="h-4 w-4" />
-                </div>
-                <span className="text-lg font-extrabold text-slate-900">
+      <footer className="border-t border-slate-100 bg-white">
+        <div className={`${CONTAINER} py-10`}>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pb-7 border-b border-slate-100">
+            <div className="space-y-1.5 max-w-sm">
+              <div className="flex items-center gap-2">
+                <FinanceBrandMark size="sm" className="h-7 w-7 rounded-full" />
+                <span className="text-base font-extrabold tracking-tight text-slate-900">
                   {profile.navbar_brand}
+                  <span className="text-emerald-600">.</span>
                 </span>
               </div>
               {profile.footer_tagline && (
-                <p className="text-sm text-slate-600 leading-relaxed">{profile.footer_tagline}</p>
+                <p className="text-xs text-slate-400 leading-relaxed">{profile.footer_tagline}</p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-slate-600">
-              <a href="#hero" className="hover:text-emerald-700 transition-colors">
-                Beranda
+            <div className="flex flex-wrap items-center gap-5 text-xs sm:text-[13px] font-medium text-slate-500">
+              <a href="#about" className="hover:text-slate-900 transition-colors">
+                Tentang
               </a>
-              <a href="#about" className="hover:text-emerald-700 transition-colors">
-                Profil
-              </a>
-              {projects.length > 0 && (
-                <a href="#projects" className="hover:text-emerald-700 transition-colors">
-                  Studi Kasus
+              {groupedSkills.length > 0 && (
+                <a href="#skills" className="hover:text-slate-900 transition-colors">
+                  Skills
                 </a>
               )}
-              <a href="#contact" className="hover:text-emerald-700 transition-colors">
+              {projects.length > 0 && (
+                <a href="#projects" className="hover:text-slate-900 transition-colors">
+                  Karya
+                </a>
+              )}
+              <a href="#contact" className="hover:text-slate-900 transition-colors">
                 Kontak
               </a>
-              <Link to="/bio" className="hover:text-emerald-700 transition-colors">
-                Bio Link Hub
-              </Link>
-              <Link to="/admin" className="text-emerald-700 hover:text-emerald-800 transition-colors">
-                Dashboard Admin
+              <Link
+                to="/bio"
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-200 hover:text-emerald-700 transition-colors"
+              >
+                <span>Bio Hub</span>
+                <ArrowUpRight className="h-3 w-3" />
               </Link>
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <div className="pt-6 flex items-center justify-between gap-4 text-xs text-slate-400">
             <p>{profile.footer_copyright}</p>
-            <p className="font-medium text-slate-500">{profile.full_name}</p>
+            <a
+              href="#hero"
+              aria-label="Kembali ke atas"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-900 transition-colors"
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+            </a>
           </div>
         </div>
       </footer>

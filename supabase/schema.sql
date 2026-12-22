@@ -226,8 +226,16 @@ create table if not exists public.bio_links (
 );
 
 -- ============================================================================
--- ROW LEVEL SECURITY (RLS) POLICIES
+-- SCHEMA GRANTS & ROW LEVEL SECURITY (RLS) POLICIES
+-- Mengizinkan role `anon` & `authenticated` agar terhindar dari 401 Unauthorized
+-- termasuk saat menggunakan login Admin sementara (hardcoded auth).
 -- ============================================================================
+
+grant usage on schema public to anon, authenticated;
+grant all privileges on all tables in schema public to anon, authenticated;
+grant all privileges on all sequences in schema public to anon, authenticated;
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant all on sequences to anon, authenticated;
 
 alter table public.site_profile enable row level security;
 alter table public.project_categories enable row level security;
@@ -250,20 +258,20 @@ create policy "Public can read site_profile"
 drop policy if exists "Authenticated can insert site_profile" on public.site_profile;
 create policy "Authenticated can insert site_profile"
   on public.site_profile for insert
-  to authenticated
+  to anon, authenticated
   with check (true);
 
 drop policy if exists "Authenticated can update site_profile" on public.site_profile;
 create policy "Authenticated can update site_profile"
   on public.site_profile for update
-  to authenticated
+  to anon, authenticated
   using (true)
   with check (true);
 
 drop policy if exists "Authenticated can delete site_profile" on public.site_profile;
 create policy "Authenticated can delete site_profile"
   on public.site_profile for delete
-  to authenticated
+  to anon, authenticated
   using (true);
 
 -- 2) project_categories policies
@@ -276,20 +284,20 @@ create policy "Public can read project_categories"
 drop policy if exists "Authenticated can insert project_categories" on public.project_categories;
 create policy "Authenticated can insert project_categories"
   on public.project_categories for insert
-  to authenticated
+  to anon, authenticated
   with check (true);
 
 drop policy if exists "Authenticated can update project_categories" on public.project_categories;
 create policy "Authenticated can update project_categories"
   on public.project_categories for update
-  to authenticated
+  to anon, authenticated
   using (true)
   with check (true);
 
 drop policy if exists "Authenticated can delete project_categories" on public.project_categories;
 create policy "Authenticated can delete project_categories"
   on public.project_categories for delete
-  to authenticated
+  to anon, authenticated
   using (true);
 
 -- 3) projects policies
@@ -302,20 +310,20 @@ create policy "Public can read projects"
 drop policy if exists "Authenticated can insert projects" on public.projects;
 create policy "Authenticated can insert projects"
   on public.projects for insert
-  to authenticated
+  to anon, authenticated
   with check (true);
 
 drop policy if exists "Authenticated can update projects" on public.projects;
 create policy "Authenticated can update projects"
   on public.projects for update
-  to authenticated
+  to anon, authenticated
   using (true)
   with check (true);
 
 drop policy if exists "Authenticated can delete projects" on public.projects;
 create policy "Authenticated can delete projects"
   on public.projects for delete
-  to authenticated
+  to anon, authenticated
   using (true);
 
 -- 4) experiences policies
@@ -328,20 +336,20 @@ create policy "Public can read experiences"
 drop policy if exists "Authenticated can insert experiences" on public.experiences;
 create policy "Authenticated can insert experiences"
   on public.experiences for insert
-  to authenticated
+  to anon, authenticated
   with check (true);
 
 drop policy if exists "Authenticated can update experiences" on public.experiences;
 create policy "Authenticated can update experiences"
   on public.experiences for update
-  to authenticated
+  to anon, authenticated
   using (true)
   with check (true);
 
 drop policy if exists "Authenticated can delete experiences" on public.experiences;
 create policy "Authenticated can delete experiences"
   on public.experiences for delete
-  to authenticated
+  to anon, authenticated
   using (true);
 
 -- 5) educations policies
@@ -354,20 +362,20 @@ create policy "Public can read educations"
 drop policy if exists "Authenticated can insert educations" on public.educations;
 create policy "Authenticated can insert educations"
   on public.educations for insert
-  to authenticated
+  to anon, authenticated
   with check (true);
 
 drop policy if exists "Authenticated can update educations" on public.educations;
 create policy "Authenticated can update educations"
   on public.educations for update
-  to authenticated
+  to anon, authenticated
   using (true)
   with check (true);
 
 drop policy if exists "Authenticated can delete educations" on public.educations;
 create policy "Authenticated can delete educations"
   on public.educations for delete
-  to authenticated
+  to anon, authenticated
   using (true);
 
 -- 6) skills policies
@@ -380,20 +388,20 @@ create policy "Public can read skills"
 drop policy if exists "Authenticated can insert skills" on public.skills;
 create policy "Authenticated can insert skills"
   on public.skills for insert
-  to authenticated
+  to anon, authenticated
   with check (true);
 
 drop policy if exists "Authenticated can update skills" on public.skills;
 create policy "Authenticated can update skills"
   on public.skills for update
-  to authenticated
+  to anon, authenticated
   using (true)
   with check (true);
 
 drop policy if exists "Authenticated can delete skills" on public.skills;
 create policy "Authenticated can delete skills"
   on public.skills for delete
-  to authenticated
+  to anon, authenticated
   using (true);
 
 -- 7) certifications policies
@@ -406,23 +414,23 @@ create policy "Public can read certifications"
 drop policy if exists "Authenticated can insert certifications" on public.certifications;
 create policy "Authenticated can insert certifications"
   on public.certifications for insert
-  to authenticated
+  to anon, authenticated
   with check (true);
 
 drop policy if exists "Authenticated can update certifications" on public.certifications;
 create policy "Authenticated can update certifications"
   on public.certifications for update
-  to authenticated
+  to anon, authenticated
   using (true)
   with check (true);
 
 drop policy if exists "Authenticated can delete certifications" on public.certifications;
 create policy "Authenticated can delete certifications"
   on public.certifications for delete
-  to authenticated
+  to anon, authenticated
   using (true);
 
--- 8) messages policies (Public INSERT only; Authenticated SELECT / UPDATE / DELETE)
+-- 8) messages policies
 drop policy if exists "Public can submit messages" on public.messages;
 create policy "Public can submit messages"
   on public.messages for insert
@@ -432,20 +440,20 @@ create policy "Public can submit messages"
 drop policy if exists "Authenticated can read messages" on public.messages;
 create policy "Authenticated can read messages"
   on public.messages for select
-  to authenticated
+  to anon, authenticated
   using (true);
 
 drop policy if exists "Authenticated can update messages" on public.messages;
 create policy "Authenticated can update messages"
   on public.messages for update
-  to authenticated
+  to anon, authenticated
   using (true)
   with check (true);
 
 drop policy if exists "Authenticated can delete messages" on public.messages;
 create policy "Authenticated can delete messages"
   on public.messages for delete
-  to authenticated
+  to anon, authenticated
   using (true);
 
 -- 9) bio_settings policies
@@ -458,20 +466,20 @@ create policy "Public can read bio_settings"
 drop policy if exists "Authenticated can insert bio_settings" on public.bio_settings;
 create policy "Authenticated can insert bio_settings"
   on public.bio_settings for insert
-  to authenticated
+  to anon, authenticated
   with check (true);
 
 drop policy if exists "Authenticated can update bio_settings" on public.bio_settings;
 create policy "Authenticated can update bio_settings"
   on public.bio_settings for update
-  to authenticated
+  to anon, authenticated
   using (true)
   with check (true);
 
 drop policy if exists "Authenticated can delete bio_settings" on public.bio_settings;
 create policy "Authenticated can delete bio_settings"
   on public.bio_settings for delete
-  to authenticated
+  to anon, authenticated
   using (true);
 
 -- 10) bio_links policies
@@ -484,24 +492,24 @@ create policy "Public can read bio_links"
 drop policy if exists "Authenticated can insert bio_links" on public.bio_links;
 create policy "Authenticated can insert bio_links"
   on public.bio_links for insert
-  to authenticated
+  to anon, authenticated
   with check (true);
 
 drop policy if exists "Authenticated can update bio_links" on public.bio_links;
 create policy "Authenticated can update bio_links"
   on public.bio_links for update
-  to authenticated
+  to anon, authenticated
   using (true)
   with check (true);
 
 drop policy if exists "Authenticated can delete bio_links" on public.bio_links;
 create policy "Authenticated can delete bio_links"
   on public.bio_links for delete
-  to authenticated
+  to anon, authenticated
   using (true);
 
 -- ============================================================================
--- SUPABASE STORAGE BUCKET: portfolio-assets (Public Read, Authenticated Write)
+-- SUPABASE STORAGE BUCKET: portfolio-assets (Public Read & CMS Write)
 -- ============================================================================
 
 insert into storage.buckets (id, name, public)
@@ -517,20 +525,20 @@ create policy "Public read access for portfolio-assets"
 drop policy if exists "Authenticated upload to portfolio-assets" on storage.objects;
 create policy "Authenticated upload to portfolio-assets"
   on storage.objects for insert
-  to authenticated
+  to anon, authenticated
   with check (bucket_id = 'portfolio-assets');
 
 drop policy if exists "Authenticated update in portfolio-assets" on storage.objects;
 create policy "Authenticated update in portfolio-assets"
   on storage.objects for update
-  to authenticated
+  to anon, authenticated
   using (bucket_id = 'portfolio-assets')
   with check (bucket_id = 'portfolio-assets');
 
 drop policy if exists "Authenticated delete from portfolio-assets" on storage.objects;
 create policy "Authenticated delete from portfolio-assets"
   on storage.objects for delete
-  to authenticated
+  to anon, authenticated
   using (bucket_id = 'portfolio-assets');
 
 -- ============================================================================

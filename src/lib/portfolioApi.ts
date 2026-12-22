@@ -1,4 +1,5 @@
-import { supabase, isSupabaseConfigured } from './supabase';
+import { supabase } from './supabase';
+import { DEFAULT_SEED_PROFILE, loadLocalCmsDb } from './localCmsFallback';
 import {
   AboutHighlightItem,
   BioHubBundle,
@@ -43,33 +44,27 @@ function normalizeProfile(raw: Record<string, unknown> | null): SiteProfile | nu
 }
 
 export async function fetchPortfolioBundle(): Promise<PortfolioBundle> {
-  if (!isSupabaseConfigured) {
-    return {
-      profile: null,
-      categories: [],
-      projects: [],
-      experiences: [],
-      educations: [],
-      skills: [],
-      certifications: [],
-    };
-  }
+  // Run 2 sequential probe queries first (`site_profile` & `project_categories`) so if Supabase
+  // returns 401/403/404, the resilient fetch circuit-breaker trips BEFORE parallel queries fire.
+  const profileRes = await supabase
+    .from('site_profile')
+    .select('*')
+    .eq('id', 1)
+    .maybeSingle();
+
+  const categoriesRes = await supabase
+    .from('project_categories')
+    .select('*')
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true });
 
   const [
-    profileRes,
-    categoriesRes,
     projectsRes,
     experiencesRes,
     educationsRes,
     skillsRes,
     certificationsRes,
   ] = await Promise.all([
-    supabase.from('site_profile').select('*').eq('id', 1).maybeSingle(),
-    supabase
-      .from('project_categories')
-      .select('*')
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: true }),
     supabase
       .from('projects')
       .select('*, project_categories(*)')
@@ -97,76 +92,95 @@ export async function fetchPortfolioBundle(): Promise<PortfolioBundle> {
       .order('created_at', { ascending: false }),
   ]);
 
-  if (profileRes.error) throw profileRes.error;
-  if (categoriesRes.error) throw categoriesRes.error;
-  if (projectsRes.error) throw projectsRes.error;
-  if (experiencesRes.error) throw experiencesRes.error;
-  if (educationsRes.error) throw educationsRes.error;
-  if (skillsRes.error) throw skillsRes.error;
-  if (certificationsRes.error) throw certificationsRes.error;
+  const localDb = loadLocalCmsDb();
+
+  const resolvedProfile =
+    normalizeProfile((profileRes.data as Record<string, unknown> | null) ?? null) ??
+    localDb.site_profile[0] ??
+    DEFAULT_SEED_PROFILE;
 
   return {
-    profile: normalizeProfile(profileRes.data as Record<string, unknown> | null),
-    categories: (categoriesRes.data ?? []) as ProjectCategory[],
-    projects: (projectsRes.data ?? []) as ProjectItem[],
-    experiences: (experiencesRes.data ?? []) as ExperienceItem[],
-    educations: (educationsRes.data ?? []) as EducationItem[],
-    skills: (skillsRes.data ?? []) as SkillItem[],
-    certifications: (certificationsRes.data ?? []) as CertificationItem[],
+    profile: resolvedProfile,
+    categories: !categoriesRes.error && categoriesRes.data
+      ? (categoriesRes.data as ProjectCategory[])
+      : localDb.project_categories,
+    projects: !projectsRes.error && projectsRes.data
+      ? (projectsRes.data as ProjectItem[])
+      : localDb.projects,
+    experiences: !experiencesRes.error && experiencesRes.data
+      ? (experiencesRes.data as ExperienceItem[])
+      : localDb.experiences,
+    educations: !educationsRes.error && educationsRes.data
+      ? (educationsRes.data as EducationItem[])
+      : localDb.educations,
+    skills: !skillsRes.error && skillsRes.data
+      ? (skillsRes.data as SkillItem[])
+      : localDb.skills,
+    certifications: !certificationsRes.error && certificationsRes.data
+      ? (certificationsRes.data as CertificationItem[])
+      : localDb.certifications,
   };
 }
 
 export async function fetchBioHubBundle(): Promise<BioHubBundle> {
-  if (!isSupabaseConfigured) {
-    return {
-      profile: null,
-      settings: null,
-      links: [],
-      projects: [],
-      categories: [],
-      certifications: [],
-    };
-  }
+  const profileRes = await supabase
+    .from('site_profile')
+    .select('*')
+    .eq('id', 1)
+    .maybeSingle();
 
-  const [profileRes, settingsRes, linksRes, projectsRes, categoriesRes, certsRes] =
-    await Promise.all([
-      supabase.from('site_profile').select('*').eq('id', 1).maybeSingle(),
-      supabase.from('bio_settings').select('*').eq('id', 1).maybeSingle(),
-      supabase
-        .from('bio_links')
-        .select('*')
-        .eq('is_active', true)
-        .order('sort_order', { ascending: true })
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('projects')
-        .select('*')
-        .order('is_featured', { ascending: false })
-        .order('sort_order', { ascending: true }),
-      supabase
-        .from('project_categories')
-        .select('*')
-        .order('sort_order', { ascending: true }),
-      supabase
-        .from('certifications')
-        .select('*')
-        .order('sort_order', { ascending: true }),
-    ]);
+  const settingsRes = await supabase
+    .from('bio_settings')
+    .select('*')
+    .eq('id', 1)
+    .maybeSingle();
 
-  if (profileRes.error) throw profileRes.error;
-  if (settingsRes.error) throw settingsRes.error;
-  if (linksRes.error) throw linksRes.error;
-  if (projectsRes.error) throw projectsRes.error;
-  if (categoriesRes.error) throw categoriesRes.error;
-  if (certsRes.error) throw certsRes.error;
+  const [linksRes, projectsRes, categoriesRes, certsRes] = await Promise.all([
+    supabase
+      .from('bio_links')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('projects')
+      .select('*')
+      .order('is_featured', { ascending: false })
+      .order('sort_order', { ascending: true }),
+    supabase
+      .from('project_categories')
+      .select('*')
+      .order('sort_order', { ascending: true }),
+    supabase
+      .from('certifications')
+      .select('*')
+      .order('sort_order', { ascending: true }),
+  ]);
+
+  const localDb = loadLocalCmsDb();
+  const resolvedProfile =
+    normalizeProfile((profileRes.data as Record<string, unknown> | null) ?? null) ??
+    localDb.site_profile[0] ??
+    DEFAULT_SEED_PROFILE;
 
   return {
-    profile: normalizeProfile(profileRes.data as Record<string, unknown> | null),
-    settings: (settingsRes.data as BioSettings | null) ?? null,
-    links: (linksRes.data ?? []) as BioLinkRow[],
-    projects: (projectsRes.data ?? []) as ProjectItem[],
-    categories: (categoriesRes.data ?? []) as ProjectCategory[],
-    certifications: (certsRes.data ?? []) as CertificationItem[],
+    profile: resolvedProfile,
+    settings:
+      ((settingsRes.data as BioSettings | null) ?? null) ||
+      localDb.bio_settings[0] ||
+      createDefaultBioSettings(resolvedProfile),
+    links: !linksRes.error && linksRes.data
+      ? (linksRes.data as BioLinkRow[])
+      : localDb.bio_links.filter((l) => l.is_active),
+    projects: !projectsRes.error && projectsRes.data
+      ? (projectsRes.data as ProjectItem[])
+      : localDb.projects,
+    categories: !categoriesRes.error && categoriesRes.data
+      ? (categoriesRes.data as ProjectCategory[])
+      : localDb.project_categories,
+    certifications: !certsRes.error && certsRes.data
+      ? (certsRes.data as CertificationItem[])
+      : localDb.certifications,
   };
 }
 
@@ -244,7 +258,9 @@ export function createDefaultBioSettings(profile?: SiteProfile | null): BioSetti
     vcard_title: 'Finance & Accounting Specialist',
     vcard_org: 'Corporate Finance, Accounting & Tax',
     vcard_email: profile?.email || 'haekal.syamputra@finance.id',
-    vcard_phone: profile?.whatsapp ? `+${profile.whatsapp.replace(/[^0-9]/g, '')}` : '+6281234567890',
+    vcard_phone: profile?.whatsapp
+      ? `+${profile.whatsapp.replace(/[^0-9]/g, '')}`
+      : '+6281234567890',
     vcard_url: '',
     vcard_note: 'Finance, Accounting, Tax (Brevet A & B) & Audit Professional',
     show_qr_button: true,
