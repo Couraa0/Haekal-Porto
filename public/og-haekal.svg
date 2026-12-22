@@ -1,62 +1,142 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" fill="none">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#071A14"/>
-      <stop offset="0.55" stop-color="#0B271E"/>
+      <stop stop-color="#051611"/>
+      <stop offset="0.52" stop-color="#0A281F"/>
       <stop offset="1" stop-color="#0F172A"/>
     </linearGradient>
     <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
       <stop stop-color="#10B981"/>
       <stop offset="1" stop-color="#047857"/>
     </linearGradient>
-    <linearGradient id="chartFill" x1="780" y1="180" x2="780" y2="480" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#10B981" stop-opacity="0.36"/>
+    <linearGradient id="frameGlow" x1="48" y1="48" x2="1152" y2="582" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#34D399" stop-opacity="0.45"/>
+      <stop offset="0.5" stop-color="#10B981" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#059669" stop-opacity="0.4"/>
+    </linearGradient>
+    <linearGradient id="avatarRing" x1="810" y1="120" x2="1090" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6EE7B7"/>
+      <stop offset="0.5" stop-color="#10B981"/>
+      <stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="avatarBg" x1="820" y1="130" x2="1080" y2="400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ECFDF5"/>
+      <stop offset="1" stop-color="#A7F3D0"/>
+    </linearGradient>
+    <linearGradient id="suit" x1="870" y1="305" x2="1030" y2="455" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0F172A"/>
+      <stop offset="1" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="chartFill" x1="900" y1="460" x2="900" y2="530" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10B981" stop-opacity="0.32"/>
       <stop offset="1" stop-color="#10B981" stop-opacity="0"/>
     </linearGradient>
+    <radialGradient id="orb1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1020 140) rotate(90) scale(280)">
+      <stop stop-color="#10B981" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(150 540) rotate(90) scale(240)">
+      <stop stop-color="#059669" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#059669" stop-opacity="0"/>
+    </radialGradient>
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#34D399" stroke-opacity="0.08" stroke-width="1"/>
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#34D399" stroke-opacity="0.07" stroke-width="1"/>
     </pattern>
+    <clipPath id="avatarClip">
+      <circle cx="950" cy="272" r="126"/>
+    </clipPath>
+    <filter id="cardShadow" x="760" y="88" width="380" height="460" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#020617" flood-opacity="0.5"/>
+    </filter>
   </defs>
 
+  <!-- Background -->
   <rect width="1200" height="630" fill="url(#bg)"/>
   <rect width="1200" height="630" fill="url(#grid)"/>
-  <circle cx="1040" cy="110" r="240" fill="#10B981" fill-opacity="0.12"/>
-  <circle cx="140" cy="540" r="220" fill="#059669" fill-opacity="0.12"/>
+  <rect width="1200" height="630" fill="url(#orb1)"/>
+  <rect width="1200" height="630" fill="url(#orb2)"/>
 
-  <!-- Outer Frame -->
-  <rect x="48" y="48" width="1104" height="534" rx="32" fill="#0B221A" fill-opacity="0.72" stroke="#10B981" stroke-opacity="0.3" stroke-width="2"/>
+  <!-- Outer Executive Frame -->
+  <rect x="44" y="44" width="1112" height="542" rx="32" fill="#081E17" fill-opacity="0.72" stroke="url(#frameGlow)" stroke-width="2"/>
 
-  <!-- Brand Emblem -->
-  <rect x="96" y="102" width="68" height="68" rx="18" fill="url(#accent)"/>
-  <rect x="111" y="139" width="8" height="17" rx="2" fill="#FFFFFF" fill-opacity="0.75"/>
-  <rect x="126" y="129" width="8" height="27" rx="2" fill="#FFFFFF" fill-opacity="0.9"/>
-  <rect x="141" y="119" width="8" height="37" rx="2" fill="#FFFFFF"/>
-  <path d="M112 130L125 121L133 124L147 112" stroke="#FDE68A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Left Content -->
+  <!-- Brand Emblem & Eyebrow -->
+  <rect x="92" y="96" width="60" height="60" rx="16" fill="url(#accent)"/>
+  <rect x="106" y="130" width="7" height="14" rx="2" fill="#FFFFFF" fill-opacity="0.75"/>
+  <rect x="119" y="121" width="7" height="23" rx="2" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="132" y="112" width="7" height="32" rx="2" fill="#FFFFFF"/>
+  <path d="M107 121L119 113L126 116L138 106" stroke="#FDE68A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <text x="184" y="132" fill="#6EE7B7" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="18" font-weight="800" letter-spacing="2.5">CORPORATE FINANCE &amp; ACCOUNTING</text>
-  <text x="184" y="159" fill="#E2E8F0" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="20" font-weight="600">Executive Portfolio &amp; Case Studies</text>
+  <text x="170" y="122" fill="#6EE7B7" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="16" font-weight="800" letter-spacing="2.2">FINANCE &amp; ACCOUNTING</text>
+  <text x="170" y="147" fill="#CBD5E1" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="17" font-weight="600">Executive Portfolio &amp; Case Studies</text>
 
-  <!-- Name & Roles -->
-  <text x="96" y="268" fill="#FFFFFF" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="52" font-weight="800">Muhammad Haekal Syamputra</text>
-  <text x="96" y="324" fill="#A7F3D0" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="25" font-weight="600">Accounting • Financial Analysis • Tax (Brevet A &amp; B) • Audit</text>
+  <!-- Main Name -->
+  <text x="92" y="246" fill="#FFFFFF" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="56" font-weight="800" letter-spacing="-1">Muhammad Haekal</text>
+  <text x="92" y="310" fill="#FFFFFF" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="56" font-weight="800" letter-spacing="-1">Syamputra</text>
 
-  <!-- Finance Pills -->
-  <rect x="96" y="396" width="210" height="58" rx="16" fill="#064E3B" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.5"/>
-  <text x="124" y="432" fill="#ECFDF5" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="21" font-weight="700">PSAK &amp; IFRS</text>
+  <!-- Subtitle Roles -->
+  <text x="92" y="362" fill="#A7F3D0" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="22" font-weight="600">Accounting  •  Financial Analysis  •  Tax (Brevet A &amp; B)  •  Audit</text>
 
-  <rect x="322" y="396" width="224" height="58" rx="16" fill="#064E3B" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.5"/>
-  <text x="350" y="432" fill="#ECFDF5" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="21" font-weight="700">Tax Compliance</text>
+  <!-- Competency Pills -->
+  <rect x="92" y="406" width="176" height="50" rx="14" fill="#064E3B" fill-opacity="0.85" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.5"/>
+  <text x="180" y="438" text-anchor="middle" fill="#ECFDF5" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">PSAK &amp; IFRS</text>
 
-  <rect x="562" y="396" width="200" height="58" rx="16" fill="#064E3B" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.5"/>
-  <text x="590" y="432" fill="#ECFDF5" font-family="Plus Jakarta Sans, Inter, sans-serif" font-size="21" font-weight="700">ERP &amp; DCF</text>
+  <rect x="282" y="406" width="204" height="50" rx="14" fill="#064E3B" fill-opacity="0.85" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.5"/>
+  <text x="384" y="438" text-anchor="middle" fill="#ECFDF5" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">Tax Compliance</text>
 
-  <!-- Right Financial Chart Widget -->
-  <rect x="816" y="128" width="286" height="364" rx="24" fill="#0F172A" fill-opacity="0.88" stroke="#34D399" stroke-opacity="0.28" stroke-width="1.5"/>
-  <text x="848" y="176" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="15" font-weight="700">AUDIT &amp; RECONCILIATION</text>
-  <text x="848" y="220" fill="#34D399" font-family="JetBrains Mono, monospace" font-size="38" font-weight="800">99.8%</text>
-  <path d="M848 396L896 362L942 374L994 318L1068 272V432H848V396Z" fill="url(#chartFill)"/>
-  <path d="M848 396L896 362L942 374L994 318L1068 272" stroke="#34D399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="1068" cy="272" r="7" fill="#FDE68A"/>
-  <rect x="848" y="444" width="220" height="6" rx="3" fill="#1E293B"/>
-  <rect x="848" y="444" width="186" height="6" rx="3" fill="#10B981"/>
+  <rect x="500" y="406" width="166" height="50" rx="14" fill="#064E3B" fill-opacity="0.85" stroke="#10B981" stroke-opacity="0.45" stroke-width="1.5"/>
+  <text x="583" y="438" text-anchor="middle" fill="#ECFDF5" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">ERP &amp; DCF</text>
+
+  <!-- Divider & Domain Footer -->
+  <line x1="92" y1="494" x2="710" y2="494" stroke="#34D399" stroke-opacity="0.2" stroke-width="1.5"/>
+  <circle cx="104" cy="528" r="6" fill="#34D399"/>
+  <text x="122" y="535" fill="#F8FAFC" font-family="JetBrains Mono, Consolas, monospace" font-size="21" font-weight="700">mhaekal.my.id</text>
+  <text x="322" y="534" fill="#64748B" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="18" font-weight="600">|</text>
+  <text x="344" y="534" fill="#94A3B8" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="17" font-weight="600">bio.mhaekal.my.id</text>
+
+  <!-- Right Profile Card with Embedded Portrait -->
+  <g filter="url(#cardShadow)">
+    <rect x="782" y="98" width="336" height="434" rx="28" fill="#0F172A" fill-opacity="0.9" stroke="#34D399" stroke-opacity="0.32" stroke-width="1.8"/>
+  </g>
+
+  <!-- Card subtle sparkline bottom -->
+  <path d="M806 492L862 470L918 478L976 452L1036 436L1094 418V506H806V492Z" fill="url(#chartFill)"/>
+  <path d="M806 492L862 470L918 478L976 452L1036 436L1094 418" stroke="#34D399" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Profile Avatar Ring -->
+  <circle cx="950" cy="272" r="134" fill="#064E3B" stroke="url(#avatarRing)" stroke-width="5"/>
+
+  <!-- Profile Photo / Vector Portrait (clipped circle) -->
+  <g clip-path="url(#avatarClip)">
+    <rect x="824" y="146" width="252" height="252" fill="url(#avatarBg)"/>
+    <circle cx="1040" cy="180" r="68" fill="#A7F3D0" fill-opacity="0.5"/>
+    <circle cx="856" cy="366" r="76" fill="#6EE7B7" fill-opacity="0.35"/>
+
+    <!-- Suit & Shirt -->
+    <path d="M838 416C846 334 892 298 950 298C1008 298 1054 334 1062 416H838Z" fill="url(#suit)"/>
+    <path d="M926 298L950 364L974 298H926Z" fill="#FFFFFF"/>
+    <path d="M945 314H955L960 368L950 382L940 368L945 314Z" fill="#059669"/>
+
+    <!-- Neck & Head -->
+    <rect x="930" y="252" width="40" height="58" rx="18" fill="#F1C29B"/>
+    <circle cx="950" cy="222" r="56" fill="#F6CBA6"/>
+    <!-- Hair -->
+    <path d="M894 218C894 176 918 154 952 154C986 154 1008 176 1007 216C997 195 979 187 951 187C925 187 905 197 894 218Z" fill="#0F172A"/>
+    <!-- Subtle facial details -->
+    <circle cx="932" cy="222" r="3.5" fill="#1E293B"/>
+    <circle cx="968" cy="222" r="3.5" fill="#1E293B"/>
+    <path d="M936 244C944 252 956 252 964 244" stroke="#B45309" stroke-width="2.5" stroke-linecap="round" fill="none" stroke-opacity="0.55"/>
+  </g>
+
+  <!-- Floating Stat Badge (Top Left of Portrait Card) -->
+  <rect x="742" y="112" width="142" height="56" rx="14" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.5"/>
+  <text x="760" y="135" fill="#059669" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="800" letter-spacing="0.8">ACCURACY</text>
+  <text x="760" y="157" fill="#0F172A" font-family="JetBrains Mono, Consolas, monospace" font-size="17" font-weight="800">99.8% PSAK</text>
+
+  <!-- Verified Badge at Bottom of Portrait Card -->
+  <rect x="838" y="424" width="224" height="54" rx="16" fill="#064E3B" stroke="#34D399" stroke-opacity="0.55" stroke-width="1.5"/>
+  <circle cx="868" cy="451" r="11" fill="#10B981"/>
+  <path d="M863 451L866.5 454.5L873.5 447.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="890" y="446" fill="#A7F3D0" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="11" font-weight="700">BREVET PAJAK A &amp; B</text>
+  <text x="890" y="465" fill="#FFFFFF" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif" font-size="15" font-weight="800">Verified Finance</text>
 </svg>

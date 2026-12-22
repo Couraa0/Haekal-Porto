@@ -23,6 +23,7 @@ import {
 } from '../../lib/localCmsFallback';
 import { MessageItem } from '../../types/database';
 import { useToast } from '../../contexts/ToastContext';
+import { SupabaseMonitoringPanel } from '../../components/admin/SupabaseMonitoringPanel';
 
 interface StatsState {
   projects: number;
@@ -314,6 +315,9 @@ export const AdminOverviewPage: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Supabase Database & Storage Monitoring */}
+      <SupabaseMonitoringPanel />
 
       {/* Recent Inbox Table (Desktop Table + Mobile Card View) */}
       <div className="overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-card">

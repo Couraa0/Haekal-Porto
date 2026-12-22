@@ -1,0 +1,62 @@
+{
+  "name": "Haekal | Portofolio Finance & Accounting",
+  "short_name": "Haekal",
+  "description": "Portofolio resmi, Bio Link Hub, dan Admin CMS Muhammad Haekal Syamputra.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F4FAF7",
+  "theme_color": "#059669",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Portofolio",
+      "short_name": "Porto",
+      "description": "Buka halaman utama portofolio",
+      "url": "/",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Bio Link Hub",
+      "short_name": "Bio Hub",
+      "description": "Buka halaman Bio Link Hub & ID Card",
+      "url": "/bio",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Admin CMS",
+      "short_name": "Admin",
+      "description": "Buka dashboard admin portofolio",
+      "url": "/admin",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    }
+  ]
+}

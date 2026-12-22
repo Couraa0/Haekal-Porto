@@ -1,6 +1,6 @@
 import React from 'react';
 
-const CONTAINER = 'mx-auto w-full max-w-[1040px] px-6 sm:px-10 md:px-12';
+const CONTAINER = 'mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-12';
 
 export const LandingSkeleton: React.FC = () => {
   return (

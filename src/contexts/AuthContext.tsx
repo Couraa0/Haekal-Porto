@@ -1,44 +1,129 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { User } from '@supabase/supabase-js';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 const ADMIN_SESSION_STORAGE_KEY = 'porto_haekal_admin_session_v1';
 
-// Temporary hardcoded admin credentials
+// Existing hardcoded admin credentials (kept intact alongside Supabase Auth)
 const HARDCODED_ADMIN_USERNAME = 'admin';
 const HARDCODED_ADMIN_PASSWORD = 'supermimin05';
 
+export type AuthProviderType = 'local' | 'supabase';
+
 export interface AdminSessionUser {
+  id?: string;
   username: string;
   email: string;
+  authProvider: AuthProviderType;
   loggedInAt: string;
 }
 
 interface AuthContextValue {
   user: AdminSessionUser | null;
   loading: boolean;
+  isSupabaseAuthAvailable: boolean;
   signIn: (username: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  signInWithSupabase: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+function mapSupabaseUserToSession(sbUser: User): AdminSessionUser {
+  const email = sbUser.email || 'supabase-user';
+  const usernameFromMeta =
+    typeof sbUser.user_metadata?.username === 'string' && sbUser.user_metadata.username.trim()
+      ? sbUser.user_metadata.username.trim()
+      : typeof sbUser.user_metadata?.full_name === 'string' && sbUser.user_metadata.full_name.trim()
+        ? sbUser.user_metadata.full_name.trim()
+        : email.split('@')[0];
+
+  return {
+    id: sbUser.id,
+    username: usernameFromMeta,
+    email,
+    authProvider: 'supabase',
+    loggedInAt: sbUser.last_sign_in_at || new Date().toISOString(),
+  };
+}
+
+function readLocalAdminSession(): AdminSessionUser | null {
+  try {
+    const saved = window.localStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
+    if (!saved) return null;
+    const parsed = JSON.parse(saved) as Partial<AdminSessionUser>;
+    if (parsed && parsed.username === HARDCODED_ADMIN_USERNAME) {
+      return {
+        username: HARDCODED_ADMIN_USERNAME,
+        email: parsed.email || HARDCODED_ADMIN_USERNAME,
+        authProvider: 'local',
+        loggedInAt: parsed.loggedInAt || new Date().toISOString(),
+      };
+    }
+  } catch {
+    window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+  }
+  return null;
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AdminSessionUser | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as AdminSessionUser;
-        if (parsed && parsed.username === HARDCODED_ADMIN_USERNAME) {
-          setUser(parsed);
+    let active = true;
+
+    const init = async () => {
+      const localUser = readLocalAdminSession();
+      if (localUser) {
+        if (active) {
+          setUser(localUser);
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (isSupabaseConfigured) {
+        try {
+          const { data } = await supabase.auth.getSession();
+          if (active && data.session?.user) {
+            setUser(mapSupabaseUserToSession(data.session.user));
+          }
+        } catch {
+          // Ignore session lookup errors and fall back to logged-out state
         }
       }
-    } catch {
-      window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
-    } finally {
-      setLoading(false);
+
+      if (active) {
+        setLoading(false);
+      }
+    };
+
+    init();
+
+    if (!isSupabaseConfigured) {
+      return () => {
+        active = false;
+      };
     }
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (session?.user) {
+        setUser(mapSupabaseUserToSession(session.user));
+      } else {
+        const localUser = readLocalAdminSession();
+        setUser(localUser);
+      }
+    });
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
   const signIn = useCallback(
@@ -51,6 +136,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const sessionUser: AdminSessionUser = {
           username: HARDCODED_ADMIN_USERNAME,
           email: HARDCODED_ADMIN_USERNAME,
+          authProvider: 'local',
           loggedInAt: new Date().toISOString(),
         };
         try {
@@ -73,11 +159,75 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     []
   );
 
+  const signInWithSupabase = useCallback(
+    async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!isSupabaseConfigured) {
+        return {
+          ok: false,
+          error:
+            'Supabase belum dikonfigurasi. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY di file .env terlebih dahulu.',
+        };
+      }
+
+      const cleanEmail = email.trim();
+      if (!cleanEmail || !password) {
+        return {
+          ok: false,
+          error: 'Masukkan email dan password akun Supabase Anda.',
+        };
+      }
+
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+
+        if (error) {
+          const message =
+            error.message === 'Invalid login credentials'
+              ? 'Email atau password Supabase salah.'
+              : error.message;
+          return { ok: false, error: message };
+        }
+
+        if (!data.user) {
+          return { ok: false, error: 'Gagal memverifikasi akun Supabase.' };
+        }
+
+        try {
+          window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+        } catch {
+          // Ignore storage issues
+        }
+
+        setUser(mapSupabaseUserToSession(data.user));
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Terjadi kesalahan saat menghubungi Supabase Auth.',
+        };
+      }
+    },
+    []
+  );
+
   const signOut = useCallback(async () => {
     try {
       window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
     } catch {
       // Ignore storage issues
+    }
+    if (isSupabaseConfigured) {
+      try {
+        await supabase.auth.signOut();
+      } catch {
+        // Ignore Supabase signOut errors if only local session was active
+      }
     }
     setUser(null);
   }, []);
@@ -87,7 +237,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         loading,
+        isSupabaseAuthAvailable: isSupabaseConfigured,
         signIn,
+        signInWithSupabase,
         signOut,
       }}
     >

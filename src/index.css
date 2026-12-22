@@ -51,15 +51,51 @@
   background-size: 36px 36px;
 }
 
-/* Lightweight Green-White Halftone & Micro-Grid for /bio (zero heavy GPU blur) */
+/* Vibrant Emerald-Green Halftone Dot Atmosphere for /bio */
 .bg-bio-halftone {
-  background-color: #f4faf7;
+  background-color: #059669;
   background-image:
-    radial-gradient(rgba(5, 150, 105, 0.13) 1.15px, transparent 1.15px),
-    linear-gradient(to right, rgba(5, 150, 105, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(5, 150, 105, 0.04) 1px, transparent 1px);
-  background-size: 20px 20px, 60px 60px, 60px 60px;
-  background-position: 0 0, 0 0, 0 0;
+    radial-gradient(rgba(255, 255, 255, 0.22) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(167, 243, 208, 0.18) 2px, transparent 2px),
+    radial-gradient(circle at 12% 18%, rgba(52, 211, 153, 0.62) 0%, transparent 46%),
+    radial-gradient(circle at 88% 12%, rgba(20, 184, 166, 0.55) 0%, transparent 44%),
+    radial-gradient(circle at 82% 88%, rgba(4, 120, 87, 0.72) 0%, transparent 48%),
+    linear-gradient(135deg, #10b981 0%, #059669 48%, #047857 100%);
+  background-size: 24px 24px, 48px 48px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-position: 0 0, 12px 12px, 0 0, 0 0, 0 0, 0 0;
+}
+
+/* Diagonal emerald airmail stripe accent for wide Email bio card */
+.bio-mail-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #10b981 0px,
+    #10b981 12px,
+    transparent 12px,
+    transparent 20px,
+    #0d9488 20px,
+    #0d9488 32px,
+    transparent 32px,
+    transparent 40px
+  );
+}
+
+/* 3D Flip Card helpers for interactive Bio ID Card */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
 }
 
 /* Mobile safe-area padding for bottom-sheet modals */

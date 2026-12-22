@@ -26,6 +26,12 @@ import {
 import { fetchPortfolioBundle } from '../lib/portfolioApi';
 import { supabase } from '../lib/supabase';
 import {
+  DEFAULT_DESCRIPTION,
+  DEFAULT_OG_IMAGE_URL,
+  SITE_URL,
+  useSeo,
+} from '../lib/seo';
+import {
   CertificationItem,
   PortfolioBundle,
   ProjectItem,
@@ -46,7 +52,7 @@ import {
   ProjectFinanceCoverSvg,
 } from '../components/landing/FinanceVisuals';
 
-const CONTAINER = 'mx-auto w-full max-w-[1040px] px-6 sm:px-10 md:px-12';
+const CONTAINER = 'mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-12';
 
 const fadeUp = {
   hidden: { opacity: 0, y: 18 },
@@ -104,13 +110,17 @@ export const LandingPage: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
-    if (bundle?.profile?.seo_title) {
-      document.title = bundle.profile.seo_title;
-    } else if (bundle?.profile?.full_name) {
-      document.title = bundle.profile.full_name;
-    }
-  }, [bundle?.profile?.seo_title, bundle?.profile?.full_name]);
+  useSeo({
+    title:
+      bundle?.profile?.seo_title ||
+      (bundle?.profile?.full_name
+        ? `${bundle.profile.full_name} | Portofolio`
+        : 'Haekal | Portofolio — Muhammad Haekal Syamputra'),
+    description: bundle?.profile?.hero_description || DEFAULT_DESCRIPTION,
+    canonical: `${SITE_URL}/`,
+    ogImage: DEFAULT_OG_IMAGE_URL,
+    ogType: 'profile',
+  });
 
   const groupedSkills = useMemo(() => {
     const groups: { category: string; items: SkillItem[] }[] = [];

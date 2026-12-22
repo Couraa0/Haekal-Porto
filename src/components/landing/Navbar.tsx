@@ -85,13 +85,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           scrolled ? 'pt-2.5 sm:pt-3' : 'pt-3.5 sm:pt-5'
         }`}
       >
-        <div className="mx-auto max-w-[1040px] px-6 sm:px-10 md:px-12">
+        <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
           <nav
             aria-label="Navigasi Utama"
             className={`pointer-events-auto relative flex items-center justify-between gap-3 rounded-full border transition-all duration-300 px-3.5 sm:px-4 py-2 ${
               scrolled || mobileOpen
-                ? 'border-slate-200/85 bg-white/88 shadow-[0_10px_30px_-10px_rgba(15,23,42,0.1)] backdrop-blur-xl'
-                : 'border-slate-200/65 bg-white/72 shadow-[0_4px_20px_-6px_rgba(15,23,42,0.05)] backdrop-blur-lg'
+                ? 'border-slate-200/85 bg-white/95 shadow-[0_10px_30px_-10px_rgba(15,23,42,0.1)] backdrop-blur-xl'
+                : 'border-slate-200/70 bg-white/85 shadow-[0_4px_20px_-6px_rgba(15,23,42,0.05)] backdrop-blur-lg'
             }`}
           >
             {/* Brand + Live Pulse Dot */}

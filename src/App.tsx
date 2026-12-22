@@ -16,6 +16,7 @@ import { AdminExperiencePage } from './pages/admin/AdminExperiencePage';
 import { AdminSkillsPage } from './pages/admin/AdminSkillsPage';
 import { AdminCertificationsPage } from './pages/admin/AdminCertificationsPage';
 import { AdminMessagesPage } from './pages/admin/AdminMessagesPage';
+import { PwaInstallPrompt } from './components/ui/PwaInstallPrompt';
 
 export const App: React.FC = () => {
   const onBioSubdomain = isBioSubdomainHost();
@@ -53,6 +54,7 @@ export const App: React.FC = () => {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          <PwaInstallPrompt />
         </BrowserRouter>
       </AuthProvider>
     </ToastProvider>

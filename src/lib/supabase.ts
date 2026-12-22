@@ -20,31 +20,6 @@ const isPlaceholder = (val: string) =>
 
 export const isSupabaseConfigured = !isPlaceholder(cleanUrl) && !isPlaceholder(cleanAnonKey);
 
-/**
- * Purge any leftover `sb-*-auth-token` entries in browser localStorage.
- * When switching to hardcoded admin authentication, a stale/expired Supabase Auth JWT
- * in localStorage would otherwise be attached as `Authorization: Bearer <expired>` and cause 401 errors.
- */
-function purgeStaleSupabaseAuthTokens(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const k = window.localStorage.key(i);
-      if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
-        keysToRemove.push(k);
-      }
-    }
-    for (const k of keysToRemove) {
-      window.localStorage.removeItem(k);
-    }
-  } catch {
-    // Ignore storage access errors
-  }
-}
-
-purgeStaleSupabaseAuthTokens();
-
 let omitBearerForPublishableKey = false;
 const fallbackTablesInMemory = new Set<string>();
 
@@ -176,9 +151,9 @@ export const supabase: SupabaseClient = createClient(
   isSupabaseConfigured ? cleanAnonKey : 'placeholder-anon-key',
   {
     auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
+      persistSession: isSupabaseConfigured,
+      autoRefreshToken: isSupabaseConfigured,
+      detectSessionInUrl: isSupabaseConfigured,
     },
     global: {
       fetch: resilientSupabaseFetch,

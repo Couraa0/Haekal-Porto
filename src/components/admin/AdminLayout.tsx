@@ -20,6 +20,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { supabase } from '../../lib/supabase';
+import { SITE_URL, useSeo } from '../../lib/seo';
 import { FinanceBrandMark } from '../landing/FinanceVisuals';
 
 export interface AdminOutletContext {
@@ -35,6 +36,13 @@ export const AdminLayout: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(0);
+
+  useSeo({
+    title: 'Admin CMS | Haekal Portofolio',
+    description: 'Panel manajemen konten portofolio mhaekal.my.id.',
+    canonical: `${SITE_URL}${location.pathname}`,
+    robots: 'noindex, nofollow',
+  });
 
   const refreshUnreadCount = useCallback(async () => {
     const { count } = await supabase
@@ -239,10 +247,17 @@ export const AdminLayout: React.FC = () => {
         <div className="border-t border-slate-100 p-3 space-y-2">
           {!collapsed && user?.username && (
             <div className="rounded-xl bg-[#F4FAF7] px-3 py-2 border border-emerald-100">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                Login Sebagai
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                  Login Sebagai
+                </p>
+                <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-800">
+                  {user.authProvider === 'supabase' ? 'Supabase' : 'Lokal'}
+                </span>
+              </div>
+              <p className="truncate text-xs font-bold text-slate-800 mt-0.5">
+                {user.authProvider === 'supabase' ? user.email : `@${user.username}`}
               </p>
-              <p className="truncate text-xs font-bold text-slate-800">@{user.username}</p>
             </div>
           )}
           <button
@@ -413,7 +428,9 @@ export const AdminLayout: React.FC = () => {
                       Menu Modul Admin CMS
                     </p>
                     <p className="truncate text-[11px] text-slate-500">
-                      {user?.username ? `Login sebagai @${user.username}` : 'Finance & Accounting Dashboard'}
+                      {user?.username
+                        ? `Login sebagai ${user.authProvider === 'supabase' ? user.email : `@${user.username}`} (${user.authProvider === 'supabase' ? 'Supabase' : 'Lokal'})`
+                        : 'Finance & Accounting Dashboard'}
                     </p>
                   </div>
                 </div>
