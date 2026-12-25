@@ -19,6 +19,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { ProjectCategory, ProjectItem } from '../../types/database';
 import { useToast } from '../../contexts/ToastContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { FileUploader } from '../../components/ui/FileUploader';
 import {
   FormattedFinanceText,
@@ -73,6 +74,7 @@ function slugify(input: string): string {
 
 export const AdminProjectsPage: React.FC = () => {
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [categories, setCategories] = useState<ProjectCategory[]>([]);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -184,9 +186,13 @@ export const AdminProjectsPage: React.FC = () => {
   };
 
   const handleDeleteCategory = async (cat: ProjectCategory) => {
-    if (!window.confirm(`Hapus kategori "${cat.name}"? Proyek terkait akan menjadi tanpa kategori.`)) {
-      return;
-    }
+    const ok = await confirm({
+      title: 'Hapus Kategori Proyek?',
+      description: `Kategori "${cat.name}" akan dihapus. Studi kasus terkait akan menjadi tanpa kategori.`,
+      confirmText: 'Ya, Hapus',
+      variant: 'warning',
+    });
+    if (!ok) return;
     const { error } = await supabase.from('project_categories').delete().eq('id', cat.id);
     if (error) {
       showToast('error', 'Gagal menghapus kategori', error.message);
@@ -297,7 +303,13 @@ export const AdminProjectsPage: React.FC = () => {
   };
 
   const handleDeleteProject = async (proj: ProjectItem) => {
-    if (!window.confirm(`Hapus studi kasus "${proj.title}"?`)) return;
+    const ok = await confirm({
+      title: 'Hapus Studi Kasus?',
+      description: `Studi kasus "${proj.title}" akan dihapus permanen dari portofolio Anda.`,
+      confirmText: 'Ya, Hapus',
+      variant: 'danger',
+    });
+    if (!ok) return;
     const { error } = await supabase.from('projects').delete().eq('id', proj.id);
     if (error) {
       showToast('error', 'Gagal menghapus', error.message);

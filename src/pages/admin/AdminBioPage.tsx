@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowUp,
@@ -35,6 +35,7 @@ import {
   SiteProfile,
 } from '../../types/database';
 import { useToast } from '../../contexts/ToastContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   ADMIN_INPUT_CLASS,
   ADMIN_LABEL_CLASS,
@@ -88,8 +89,17 @@ interface BioLinkFormState {
 
 export const AdminBioPage: React.FC = () => {
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<'links' | 'settings'>('links');
+  const confirm = useConfirm();
+  const navigate = useNavigate();
+  const { tab: tabParam } = useParams<{ tab?: string }>();
+  const [activeTab, setActiveTab] = useState<'links' | 'settings'>(
+    tabParam === 'settings' ? 'settings' : 'links'
+  );
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    setActiveTab(tabParam === 'settings' ? 'settings' : 'links');
+  }, [tabParam]);
 
   const [profile, setProfile] = useState<SiteProfile | null>(null);
   const [settings, setSettings] = useState<BioSettings>(createDefaultBioSettings());
@@ -323,7 +333,13 @@ export const AdminBioPage: React.FC = () => {
   };
 
   const handleDeleteLink = async (row: BioLinkRow) => {
-    if (!window.confirm(`Hapus link "${row.title}" dari halaman Bio?`)) return;
+    const ok = await confirm({
+      title: 'Hapus Link Bio?',
+      description: `Link "${row.title}" akan dihapus permanen dari halaman Bio Hub.`,
+      confirmText: 'Ya, Hapus',
+      variant: 'danger',
+    });
+    if (!ok) return;
     const { error } = await supabase.from('bio_links').delete().eq('id', row.id);
     if (error) {
       showToast('error', 'Gagal menghapus', error.message);
@@ -419,7 +435,7 @@ export const AdminBioPage: React.FC = () => {
         <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto rounded-xl border border-emerald-200 bg-[#F4FAF7] p-1 gap-1">
           <button
             type="button"
-            onClick={() => setActiveTab('links')}
+            onClick={() => navigate('/admin/bio/links')}
             className={`min-h-[40px] inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors ${
               activeTab === 'links'
                 ? 'bg-emerald-600 text-white shadow-xs'
@@ -431,7 +447,7 @@ export const AdminBioPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('settings')}
+            onClick={() => navigate('/admin/bio/settings')}
             className={`min-h-[40px] inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-bold transition-colors ${
               activeTab === 'settings'
                 ? 'bg-emerald-600 text-white shadow-xs'

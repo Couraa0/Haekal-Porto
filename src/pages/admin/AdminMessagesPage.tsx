@@ -9,17 +9,20 @@ import {
   Mail,
   MailOpen,
   MessageCircle,
+  Phone,
   Reply,
   Trash2,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { MessageItem } from '../../types/database';
 import { useToast } from '../../contexts/ToastContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { AdminOutletContext } from '../../components/admin/AdminLayout';
 import { AdminModal, AdminSearchInput } from '../../components/admin/AdminUI';
 
 export const AdminMessagesPage: React.FC = () => {
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const outletCtx = useOutletContext<AdminOutletContext | undefined>();
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,6 +65,7 @@ export const AdminMessagesPage: React.FC = () => {
       return (
         m.sender_name.toLowerCase().includes(q) ||
         m.sender_email.toLowerCase().includes(q) ||
+        (m.sender_phone ?? '').toLowerCase().includes(q) ||
         m.subject.toLowerCase().includes(q) ||
         m.message.toLowerCase().includes(q)
       );
@@ -109,7 +113,13 @@ export const AdminMessagesPage: React.FC = () => {
   };
 
   const handleDelete = async (msg: MessageItem) => {
-    if (!window.confirm(`Hapus pesan dari "${msg.sender_name}"?`)) return;
+    const ok = await confirm({
+      title: 'Hapus Pesan?',
+      description: `Pesan dari "${msg.sender_name}" (${msg.subject}) akan dihapus permanen dari kotak masuk.`,
+      confirmText: 'Ya, Hapus',
+      variant: 'danger',
+    });
+    if (!ok) return;
     const { error } = await supabase.from('messages').delete().eq('id', msg.id);
     if (error) {
       showToast('error', 'Gagal menghapus pesan', error.message);
@@ -139,10 +149,22 @@ export const AdminMessagesPage: React.FC = () => {
       `Halo ${msg.sender_name},\n\nTerima kasih telah menghubungi melalui website portofolio saya.\n\n`
     )}`;
 
-  const buildWaReply = (msg: MessageItem) =>
-    `https://wa.me/?text=${encodeURIComponent(
+  const normalizeWaPhone = (raw?: string | null): string => {
+    const digits = (raw ?? '').replace(/\D/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+    if (digits.startsWith('62')) return digits;
+    if (digits.startsWith('8')) return `62${digits}`;
+    return digits;
+  };
+
+  const buildWaReply = (msg: MessageItem): string => {
+    const waNumber = normalizeWaPhone(msg.sender_phone);
+    if (!waNumber) return '';
+    return `https://wa.me/${waNumber}?text=${encodeURIComponent(
       `Halo ${msg.sender_name}, terima kasih telah mengirim pesan "${msg.subject}" melalui website portofolio Finance & Accounting saya.`
     )}`;
+  };
 
   if (loading) {
     return (
@@ -259,6 +281,12 @@ export const AdminMessagesPage: React.FC = () => {
                       <td className="px-3 py-3.5 max-w-[220px]">
                         <p className="truncate font-extrabold text-slate-900">{msg.sender_name}</p>
                         <p className="truncate text-xs text-emerald-700">{msg.sender_email}</p>
+                        {msg.sender_phone?.trim() && (
+                          <p className="truncate font-mono text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                            <Phone className="h-3 w-3 shrink-0 text-emerald-600" />
+                            <span>{msg.sender_phone}</span>
+                          </p>
+                        )}
                       </td>
                       <td className="px-3 py-3.5 max-w-[300px]">
                         <p className="truncate font-bold text-slate-900">{msg.subject}</p>
@@ -432,15 +460,27 @@ export const AdminMessagesPage: React.FC = () => {
                   <Reply className="h-4 w-4" />
                   <span>Balas via Email</span>
                 </a>
-                <a
-                  href={buildWaReply(activeMsg)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-4 py-2 text-xs sm:text-sm font-bold text-emerald-800 hover:bg-emerald-100"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  <span>Balas via WhatsApp</span>
-                </a>
+                {normalizeWaPhone(activeMsg.sender_phone) ? (
+                  <a
+                    href={buildWaReply(activeMsg)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-4 py-2 text-xs sm:text-sm font-bold text-emerald-800 hover:bg-emerald-100"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    <span>Balas via WhatsApp</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    title="Nomor telepon tidak diisi pengirim"
+                    className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-xs sm:text-sm font-bold text-slate-400 cursor-not-allowed"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    <span>WA Tidak Tersedia</span>
+                  </button>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -480,11 +520,19 @@ export const AdminMessagesPage: React.FC = () => {
                 {activeMsg.subject}
               </h4>
               <div className="flex items-center justify-between gap-2 pt-1 border-t border-emerald-100/80">
-                <div className="min-w-0">
+                <div className="min-w-0 space-y-0.5">
                   <p className="text-xs font-bold text-slate-800 truncate">
                     {activeMsg.sender_name}
                   </p>
                   <p className="text-xs text-emerald-700 break-all">{activeMsg.sender_email}</p>
+                  <p className="text-[11px] font-mono text-slate-500 flex items-center gap-1">
+                    <Phone className="h-3 w-3 shrink-0 text-emerald-600" />
+                    <span>
+                      {activeMsg.sender_phone?.trim()
+                        ? activeMsg.sender_phone
+                        : 'No. telepon tidak diisi'}
+                    </span>
+                  </p>
                 </div>
                 <button
                   type="button"

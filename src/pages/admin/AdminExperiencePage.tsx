@@ -17,6 +17,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { EducationItem, ExperienceItem } from '../../types/database';
 import { useToast } from '../../contexts/ToastContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { FileUploader } from '../../components/ui/FileUploader';
 import { FormattedFinanceText } from '../../components/landing/FinanceVisuals';
 import {
@@ -53,6 +54,7 @@ interface EduForm {
 
 export const AdminExperiencePage: React.FC = () => {
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [activeTab, setActiveTab] = useState<'experience' | 'education'>('experience');
   const [searchQuery, setSearchQuery] = useState('');
   const [experiences, setExperiences] = useState<ExperienceItem[]>([]);
@@ -217,7 +219,13 @@ export const AdminExperiencePage: React.FC = () => {
   };
 
   const handleDeleteExp = async (item: ExperienceItem) => {
-    if (!window.confirm(`Hapus pengalaman "${item.role_title} - ${item.company_name}"?`)) return;
+    const ok = await confirm({
+      title: 'Hapus Pengalaman Kerja?',
+      description: `Pengalaman "${item.role_title} - ${item.company_name}" akan dihapus permanen.`,
+      confirmText: 'Ya, Hapus',
+      variant: 'danger',
+    });
+    if (!ok) return;
     const { error } = await supabase.from('experiences').delete().eq('id', item.id);
     if (error) {
       showToast('error', 'Gagal menghapus', error.message);
@@ -310,7 +318,13 @@ export const AdminExperiencePage: React.FC = () => {
   };
 
   const handleDeleteEdu = async (item: EducationItem) => {
-    if (!window.confirm(`Hapus riwayat pendidikan "${item.institution}"?`)) return;
+    const ok = await confirm({
+      title: 'Hapus Riwayat Pendidikan?',
+      description: `Riwayat pendidikan "${item.institution}" akan dihapus permanen.`,
+      confirmText: 'Ya, Hapus',
+      variant: 'danger',
+    });
+    if (!ok) return;
     const { error } = await supabase.from('educations').delete().eq('id', item.id);
     if (error) {
       showToast('error', 'Gagal menghapus', error.message);

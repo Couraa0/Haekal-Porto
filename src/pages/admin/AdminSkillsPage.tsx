@@ -12,6 +12,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { SkillItem } from '../../types/database';
 import { useToast } from '../../contexts/ToastContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import {
   getSkillCategoryFinanceMeta,
   getSkillLevelMeta,
@@ -36,6 +37,7 @@ const SUGGESTED_LEVELS = ['Expert', 'Certified', 'Advanced', 'Proficient', 'Inte
 
 export const AdminSkillsPage: React.FC = () => {
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [skills, setSkills] = useState<SkillItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -182,7 +184,13 @@ export const AdminSkillsPage: React.FC = () => {
   };
 
   const handleDelete = async (item: SkillItem) => {
-    if (!window.confirm(`Hapus skill "${item.name}"?`)) return;
+    const ok = await confirm({
+      title: 'Hapus Skill?',
+      description: `Skill "${item.name}" akan dihapus permanen dari daftar keahlian.`,
+      confirmText: 'Ya, Hapus',
+      variant: 'danger',
+    });
+    if (!ok) return;
     const { error } = await supabase.from('skills').delete().eq('id', item.id);
     if (error) {
       showToast('error', 'Gagal menghapus', error.message);

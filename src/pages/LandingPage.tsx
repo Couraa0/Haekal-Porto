@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { fetchPortfolioBundle } from '../lib/portfolioApi';
 import { supabase } from '../lib/supabase';
+import { sendContactEmailNotification } from '../lib/emailjs';
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_OG_IMAGE_URL,
@@ -77,6 +78,7 @@ export const LandingPage: React.FC = () => {
   // Contact form state
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
+  const [senderPhone, setSenderPhone] = useState('');
   const [subject, setSubject] = useState('');
   const [messageText, setMessageText] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
@@ -172,17 +174,34 @@ export const LandingPage: React.FC = () => {
 
     try {
       setSendingMsg(true);
+      const cleanName = senderName.trim();
+      const cleanEmail = senderEmail.trim();
+      const cleanPhone = senderPhone.trim();
+      const cleanSubject = subject.trim();
+      const cleanMessage = messageText.trim();
+
       const { error } = await supabase.from('messages').insert({
-        sender_name: senderName.trim(),
-        sender_email: senderEmail.trim(),
-        subject: subject.trim(),
-        message: messageText.trim(),
+        sender_name: cleanName,
+        sender_email: cleanEmail,
+        sender_phone: cleanPhone,
+        subject: cleanSubject,
+        message: cleanMessage,
       });
 
       if (error) throw error;
 
+      // Send email notification via EmailJS (non-blocking if EmailJS isn't configured yet)
+      void sendContactEmailNotification({
+        senderName: cleanName,
+        senderEmail: cleanEmail,
+        senderPhone: cleanPhone,
+        subject: cleanSubject,
+        message: cleanMessage,
+      });
+
       setSenderName('');
       setSenderEmail('');
+      setSenderPhone('');
       setSubject('');
       setMessageText('');
       showToast(
@@ -1159,22 +1178,42 @@ export const LandingPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div>
-                      <label
-                        htmlFor="contact-subject"
-                        className="block text-xs font-semibold text-slate-600 mb-1.5"
-                      >
-                        Subjek
-                      </label>
-                      <input
-                        id="contact-subject"
-                        type="text"
-                        required
-                        value={subject}
-                        onChange={(e) => setSubject(e.target.value)}
-                        placeholder="Topik diskusi atau peluang kerja"
-                        className="w-full rounded-2xl border border-slate-200/80 bg-slate-50/60 px-4 py-3 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15 transition-colors"
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label
+                          htmlFor="contact-phone"
+                          className="block text-xs font-semibold text-slate-600 mb-1.5"
+                        >
+                          No. Telepon / WhatsApp{' '}
+                          <span className="font-normal text-slate-400">(Opsional)</span>
+                        </label>
+                        <input
+                          id="contact-phone"
+                          type="tel"
+                          value={senderPhone}
+                          onChange={(e) => setSenderPhone(e.target.value)}
+                          placeholder="081234567890"
+                          className="w-full rounded-2xl border border-slate-200/80 bg-slate-50/60 px-4 py-3 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15 transition-colors"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="contact-subject"
+                          className="block text-xs font-semibold text-slate-600 mb-1.5"
+                        >
+                          Subjek
+                        </label>
+                        <input
+                          id="contact-subject"
+                          type="text"
+                          required
+                          value={subject}
+                          onChange={(e) => setSubject(e.target.value)}
+                          placeholder="Topik diskusi atau peluang kerja"
+                          className="w-full rounded-2xl border border-slate-200/80 bg-slate-50/60 px-4 py-3 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15 transition-colors"
+                        />
+                      </div>
                     </div>
 
                     <div>

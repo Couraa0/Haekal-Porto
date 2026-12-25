@@ -16,6 +16,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { CertificationItem } from '../../types/database';
 import { useToast } from '../../contexts/ToastContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { FileUploader } from '../../components/ui/FileUploader';
 import {
   ADMIN_INPUT_CLASS,
@@ -37,6 +38,7 @@ interface CertForm {
 
 export const AdminCertificationsPage: React.FC = () => {
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [items, setItems] = useState<CertificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -156,7 +158,13 @@ export const AdminCertificationsPage: React.FC = () => {
   };
 
   const handleDelete = async (cert: CertificationItem) => {
-    if (!window.confirm(`Hapus sertifikasi "${cert.name}"?`)) return;
+    const ok = await confirm({
+      title: 'Hapus Sertifikasi?',
+      description: `Sertifikasi "${cert.name}" akan dihapus permanen dari portofolio Anda.`,
+      confirmText: 'Ya, Hapus',
+      variant: 'danger',
+    });
+    if (!ok) return;
     const { error } = await supabase.from('certifications').delete().eq('id', cert.id);
     if (error) {
       showToast('error', 'Gagal menghapus', error.message);

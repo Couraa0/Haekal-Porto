@@ -162,11 +162,16 @@ create table if not exists public.messages (
   id uuid primary key default gen_random_uuid(),
   sender_name text not null,
   sender_email text not null,
+  sender_phone text not null default '',
   subject text not null,
   message text not null,
   is_read boolean not null default false,
   created_at timestamptz not null default now()
 );
+
+-- Migrasi aman untuk database lama agar kolom sender_phone tersedia
+alter table public.messages
+  add column if not exists sender_phone text not null default '';
 
 -- ----------------------------------------------------------------------------
 -- 9. TABEL: bio_settings (Singleton Row: id = 1 — Pengaturan Bio Link Hub /bio)

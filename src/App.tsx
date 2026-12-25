@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
+import { ConfirmProvider } from './contexts/ConfirmContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { isBioSubdomainHost } from './lib/subdomain';
 import { LandingPage } from './pages/LandingPage';
@@ -23,40 +24,44 @@ export const App: React.FC = () => {
 
   return (
     <ToastProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            {/* Automatically serve Bio Hub at root `/` when opened via `bio.*` subdomain */}
-            <Route
-              path="/"
-              element={onBioSubdomain ? <BioPage isSubdomain /> : <LandingPage />}
-            />
-            <Route path="/bio" element={<BioPage isSubdomain={onBioSubdomain} />} />
-            <Route path="/login" element={<LoginPage />} />
+      <ConfirmProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              {/* Automatically serve Bio Hub at root `/` when opened via `bio.*` subdomain */}
+              <Route
+                path="/"
+                element={onBioSubdomain ? <BioPage isSubdomain /> : <LandingPage />}
+              />
+              <Route path="/bio" element={<BioPage isSubdomain={onBioSubdomain} />} />
+              <Route path="/login" element={<LoginPage />} />
 
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute>
-                  <AdminLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<AdminOverviewPage />} />
-              <Route path="profile" element={<AdminProfilePage />} />
-              <Route path="bio" element={<AdminBioPage />} />
-              <Route path="projects" element={<AdminProjectsPage />} />
-              <Route path="experience" element={<AdminExperiencePage />} />
-              <Route path="skills" element={<AdminSkillsPage />} />
-              <Route path="certifications" element={<AdminCertificationsPage />} />
-              <Route path="messages" element={<AdminMessagesPage />} />
-            </Route>
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute>
+                    <AdminLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<AdminOverviewPage />} />
+                <Route path="profile" element={<AdminProfilePage />} />
+                <Route path="profile/:section" element={<AdminProfilePage />} />
+                <Route path="bio" element={<AdminBioPage />} />
+                <Route path="bio/:tab" element={<AdminBioPage />} />
+                <Route path="projects" element={<AdminProjectsPage />} />
+                <Route path="experience" element={<AdminExperiencePage />} />
+                <Route path="skills" element={<AdminSkillsPage />} />
+                <Route path="certifications" element={<AdminCertificationsPage />} />
+                <Route path="messages" element={<AdminMessagesPage />} />
+              </Route>
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-          <PwaInstallPrompt />
-        </BrowserRouter>
-      </AuthProvider>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            <PwaInstallPrompt />
+          </BrowserRouter>
+        </AuthProvider>
+      </ConfirmProvider>
     </ToastProvider>
   );
 };

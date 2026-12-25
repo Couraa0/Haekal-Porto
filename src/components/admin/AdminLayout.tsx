@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Briefcase,
   Calculator,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { supabase } from '../../lib/supabase';
 import { SITE_URL, useSeo } from '../../lib/seo';
 import { FinanceBrandMark } from '../landing/FinanceVisuals';
@@ -30,12 +32,30 @@ export interface AdminOutletContext {
 export const AdminLayout: React.FC = () => {
   const { user, signOut } = useAuth();
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    '/admin/profile': location.pathname.startsWith('/admin/profile'),
+    '/admin/bio': location.pathname.startsWith('/admin/bio'),
+  });
+
+  useEffect(() => {
+    if (location.pathname.startsWith('/admin/profile')) {
+      setOpenGroups((prev) => ({ ...prev, '/admin/profile': true }));
+    }
+    if (location.pathname.startsWith('/admin/bio')) {
+      setOpenGroups((prev) => ({ ...prev, '/admin/bio': true }));
+    }
+  }, [location.pathname]);
+
+  const toggleGroup = (key: string) => {
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   useSeo({
     title: 'Admin CMS | Haekal Portofolio',
@@ -71,6 +91,14 @@ export const AdminLayout: React.FC = () => {
 
   const handleLogout = async () => {
     setMobileMenuOpen(false);
+    const ok = await confirm({
+      title: 'Keluar dari Admin Dashboard?',
+      description: 'Sesi Anda saat ini akan diakhiri. Anda dapat masuk kembali kapan saja.',
+      confirmText: 'Ya, Keluar',
+      cancelText: 'Batal',
+      variant: 'warning',
+    });
+    if (!ok) return;
     await signOut();
     showToast('info', 'Sesi Berakhir', 'Anda telah keluar dari Dashboard Admin.');
     navigate('/login');
@@ -82,17 +110,26 @@ export const AdminLayout: React.FC = () => {
         to: '/admin',
         label: 'Overview',
         shortLabel: 'Overview',
-        desc: 'Ringkasan metrik & pesan',
+        desc: 'Ringkasan metrik & DB',
         icon: LayoutDashboard,
         end: true,
+        children: undefined as { to: string; label: string }[] | undefined,
       },
       {
         to: '/admin/profile',
-        label: 'Profil, Hero & Umum',
+        label: 'Profil & Landing',
         shortLabel: 'Profil',
-        desc: 'Hero, CV, metrik & kontak',
+        desc: 'Brand, Hero, About & Kontak',
         icon: Landmark,
         end: false,
+        children: [
+          { to: '/admin/profile/brand', label: 'Brand & SEO' },
+          { to: '/admin/profile/hero', label: 'Hero & CV' },
+          { to: '/admin/profile/metrics', label: 'Metrik Utama' },
+          { to: '/admin/profile/about', label: 'Tentang Saya' },
+          { to: '/admin/profile/sections', label: 'Judul Section' },
+          { to: '/admin/profile/contact', label: 'Kontak & Footer' },
+        ],
       },
       {
         to: '/admin/bio',
@@ -101,6 +138,10 @@ export const AdminLayout: React.FC = () => {
         desc: 'ID Card, link & vCard',
         icon: QrCode,
         end: false,
+        children: [
+          { to: '/admin/bio/links', label: 'Daftar Bio Links' },
+          { to: '/admin/bio/settings', label: 'ID Card & Tampilan' },
+        ],
       },
       {
         to: '/admin/projects',
@@ -109,6 +150,7 @@ export const AdminLayout: React.FC = () => {
         desc: 'Kertas kerja & studi kasus',
         icon: FileSpreadsheet,
         end: false,
+        children: undefined as { to: string; label: string }[] | undefined,
       },
       {
         to: '/admin/experience',
@@ -117,6 +159,7 @@ export const AdminLayout: React.FC = () => {
         desc: 'Riwayat kerja & akademik',
         icon: Briefcase,
         end: false,
+        children: undefined as { to: string; label: string }[] | undefined,
       },
       {
         to: '/admin/skills',
@@ -125,6 +168,7 @@ export const AdminLayout: React.FC = () => {
         desc: 'Kompetensi & software',
         icon: Calculator,
         end: false,
+        children: undefined as { to: string; label: string }[] | undefined,
       },
       {
         to: '/admin/certifications',
@@ -133,6 +177,7 @@ export const AdminLayout: React.FC = () => {
         desc: 'Brevet, CAP, CFI & BNSP',
         icon: BadgeCheck,
         end: false,
+        children: undefined as { to: string; label: string }[] | undefined,
       },
       {
         to: '/admin/messages',
@@ -142,6 +187,7 @@ export const AdminLayout: React.FC = () => {
         icon: Mail,
         end: false,
         badge: unreadCount,
+        children: undefined as { to: string; label: string }[] | undefined,
       },
     ],
     [unreadCount]
@@ -211,15 +257,69 @@ export const AdminLayout: React.FC = () => {
           {navItems.map((item) => {
             const Icon = item.icon;
             const hasBadge = typeof item.badge === 'number' && item.badge > 0;
+            const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+            const isGroupRouteActive = !item.end && location.pathname.startsWith(item.to);
+            const isGroupOpen = Boolean(openGroups[item.to]);
+
+            if (hasChildren && !collapsed) {
+              return (
+                <div key={item.to} className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(item.to)}
+                    className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-bold transition-all ${
+                      isGroupRouteActive
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/70'
+                        : 'text-slate-600 hover:bg-[#ECFDF5] hover:text-emerald-800'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Icon
+                        className={`h-5 w-5 shrink-0 ${
+                          isGroupRouteActive ? 'text-emerald-600' : ''
+                        }`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </div>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
+                        isGroupOpen ? 'rotate-180 text-emerald-600' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {isGroupOpen && (
+                    <div className="ml-5 space-y-0.5 border-l-2 border-emerald-100 pl-3 py-0.5">
+                      {item.children!.map((sub) => (
+                        <NavLink
+                          key={sub.to}
+                          to={sub.to}
+                          className={({ isActive }) =>
+                            `block rounded-lg px-2.5 py-2 text-xs font-bold transition-colors ${
+                              isActive
+                                ? 'bg-emerald-600 text-white shadow-xs'
+                                : 'text-slate-600 hover:bg-[#ECFDF5] hover:text-emerald-800'
+                            }`
+                          }
+                        >
+                          {sub.label}
+                        </NavLink>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
             return (
               <NavLink
                 key={item.to}
-                to={item.to}
+                to={hasChildren ? item.children![0].to : item.to}
                 end={item.end}
                 title={collapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   `relative group flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-all ${
-                    isActive
+                    isActive || (hasChildren && isGroupRouteActive)
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-[#ECFDF5] hover:text-emerald-800'
                   }`

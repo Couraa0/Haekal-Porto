@@ -141,6 +141,7 @@ export interface MessageItem {
   id: string;
   sender_name: string;
   sender_email: string;
+  sender_phone?: string | null;
   subject: string;
   message: string;
   is_read: boolean;

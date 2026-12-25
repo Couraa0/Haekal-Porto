@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { Loader2, Plus, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { createEmptySiteProfile, fetchPortfolioBundle } from '../../lib/portfolioApi';
@@ -12,7 +13,31 @@ import {
   AdminToggle,
 } from '../../components/admin/AdminUI';
 
+type ProfileSectionKey =
+  | 'brand'
+  | 'hero'
+  | 'metrics'
+  | 'about'
+  | 'sections'
+  | 'contact';
+
+const VALID_SECTIONS: { key: ProfileSectionKey; label: string; to: string }[] = [
+  { key: 'brand', label: 'Brand & SEO', to: '/admin/profile/brand' },
+  { key: 'hero', label: 'Hero & CV', to: '/admin/profile/hero' },
+  { key: 'metrics', label: 'Metrik', to: '/admin/profile/metrics' },
+  { key: 'about', label: 'Tentang Saya', to: '/admin/profile/about' },
+  { key: 'sections', label: 'Judul Section', to: '/admin/profile/sections' },
+  { key: 'contact', label: 'Kontak & Footer', to: '/admin/profile/contact' },
+];
+
 export const AdminProfilePage: React.FC = () => {
+  const { section: sectionParam } = useParams<{ section?: string }>();
+  const activeSection: ProfileSectionKey = VALID_SECTIONS.some(
+    (s) => s.key === sectionParam
+  )
+    ? (sectionParam as ProfileSectionKey)
+    : 'brand';
+
   const [form, setForm] = useState<SiteProfile>(createEmptySiteProfile());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -139,30 +164,28 @@ export const AdminProfilePage: React.FC = () => {
     );
   }
 
-  const sectionAnchors = [
-    { href: '#sec-brand', label: '1. Brand' },
-    { href: '#sec-hero', label: '2. Hero & CV' },
-    { href: '#sec-metrics', label: '3. Metrik' },
-    { href: '#sec-about', label: '4. About' },
-    { href: '#sec-headers', label: '5. Section' },
-    { href: '#sec-contact', label: '6. Kontak' },
-  ];
-
   return (
-    <form onSubmit={handleSave} className="space-y-5 sm:space-y-7 pb-6">
-      {/* Sticky Quick-Jump & Instant Save Bar (Mobile & Desktop) */}
+    <form onSubmit={handleSave} className="space-y-5 sm:space-y-6 pb-6">
+      {/* Sub-Menu Tabs & Instant Save Bar */}
       <div className="sticky top-[3.75rem] sm:top-[4.25rem] z-20 -mx-1 px-1">
-        <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-emerald-200/95 bg-white/95 p-2.5 sm:p-3.5 shadow-md backdrop-blur-md">
+        <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-emerald-200/95 bg-white p-2.5 sm:p-3.5 shadow-md">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 flex-1">
-            {sectionAnchors.map((sec) => (
-              <a
-                key={sec.href}
-                href={sec.href}
-                className="shrink-0 rounded-xl border border-emerald-100 bg-[#F4FAF7] px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
-              >
-                {sec.label}
-              </a>
-            ))}
+            {VALID_SECTIONS.map((sec) => {
+              const isActive = activeSection === sec.key;
+              return (
+                <Link
+                  key={sec.key}
+                  to={sec.to}
+                  className={`shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition-colors ${
+                    isActive
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'border border-emerald-100 bg-[#F4FAF7] text-emerald-800 hover:bg-emerald-100'
+                  }`}
+                >
+                  {sec.label}
+                </Link>
+              );
+            })}
           </div>
 
           <button
@@ -179,7 +202,6 @@ export const AdminProfilePage: React.FC = () => {
               <>
                 <Save className="h-4 w-4" />
                 <span>Simpan</span>
-                <span className="hidden sm:inline">Perubahan</span>
               </>
             )}
           </button>
@@ -187,6 +209,7 @@ export const AdminProfilePage: React.FC = () => {
       </div>
 
       {/* 1. Branding & SEO */}
+      {activeSection === 'brand' && (
       <section
         id="sec-brand"
         className="scroll-mt-32 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 lg:p-7 shadow-card space-y-4"
@@ -225,8 +248,10 @@ export const AdminProfilePage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* 2. Hero Section & Typing Roles */}
+      {activeSection === 'hero' && (
       <section
         id="sec-hero"
         className="scroll-mt-32 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 lg:p-7 shadow-card space-y-5"
@@ -422,8 +447,10 @@ export const AdminProfilePage: React.FC = () => {
           />
         </div>
       </section>
+      )}
 
       {/* 3. Empat Metrik Statistik Highlight */}
+      {activeSection === 'metrics' && (
       <section
         id="sec-metrics"
         className="scroll-mt-32 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 lg:p-7 shadow-card space-y-4"
@@ -472,8 +499,10 @@ export const AdminProfilePage: React.FC = () => {
           ))}
         </div>
       </section>
+      )}
 
       {/* 4. About Section & Highlights */}
+      {activeSection === 'about' && (
       <section
         id="sec-about"
         className="scroll-mt-32 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 lg:p-7 shadow-card space-y-5"
@@ -580,8 +609,10 @@ export const AdminProfilePage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* 5. Judul & Subjudul Section Lainnya */}
+      {activeSection === 'sections' && (
       <section
         id="sec-headers"
         className="scroll-mt-32 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 lg:p-7 shadow-card space-y-4"
@@ -726,8 +757,10 @@ export const AdminProfilePage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* 6. Kontak & Footer */}
+      {activeSection === 'contact' && (
       <section
         id="sec-contact"
         className="scroll-mt-32 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 lg:p-7 shadow-card space-y-5"
@@ -839,6 +872,7 @@ export const AdminProfilePage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
       <div className="flex justify-end">
         <button
