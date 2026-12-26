@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 export const SITE_URL = 'https://mhaekal.my.id';
 export const BIO_SUBDOMAIN_URL = 'https://bio.mhaekal.my.id';
-export const DEFAULT_OG_IMAGE_URL = `${SITE_URL}/og-haekal.png`;
+export const DEFAULT_OG_IMAGE_URL = `${SITE_URL}/OG-Banner.png`;
 export const DEFAULT_OG_IMAGE_ALT =
   'Muhammad Haekal Syamputra — Finance, Accounting, Tax & Audit Portfolio';
 export const DEFAULT_SITE_NAME = 'Haekal | Portofolio';

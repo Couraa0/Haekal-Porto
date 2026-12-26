@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haekal-pwa-v1';
+const CACHE_NAME = 'haekal-pwa-v2';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -7,7 +7,7 @@ const APP_SHELL = [
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/apple-touch-icon.png',
-  '/og-haekal.png',
+  '/OG-Banner.png',
 ];
 
 self.addEventListener('install', (event) => {
