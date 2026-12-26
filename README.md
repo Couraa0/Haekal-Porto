@@ -1,16 +1,49 @@
 # Haekal | Portofolio — Finance & Accounting + Bio Link Hub + Admin CMS
 
-Aplikasi web **Portofolio Profesional (Finance, Accounting, Tax & Audit)** untuk **Muhammad Haekal Syamputra** lengkap dengan halaman **Bio Link Hub (`/bio` & subdomain `bio.*`)** serta **Dashboard Admin CMS (`/admin`)** berbasis **React 18, Vite, TypeScript, Tailwind CSS, Framer Motion, dan Supabase**.
+Aplikasi web **Portofolio Profesional (Finance, Accounting, Tax & Audit)** untuk **Muhammad Haekal Syamputra** (`mhaekal.my.id`) lengkap dengan halaman **Bio Link Hub (`bio.mhaekal.my.id` / `/bio`)** serta **Dashboard Admin CMS (`/admin`)**.
+
+---
+
+## Tech Stack
+
+### Frontend
+- **React 18** + **TypeScript 5** — UI modular berbasis komponen dengan type-safety penuh.
+- **Vite 6** — Bundler cepat dengan HMR dan optimasi chunk produksi.
+- **Tailwind CSS 3** + **PostCSS** — Utility-first styling dengan tema *Executive Emerald Green*.
+- **React Router DOM 6** — SPA routing untuk `/`, `/bio`, `/login`, `/admin/*`, dan halaman `404`.
+- **Framer Motion** — Animasi halus, 3D flip ID card, swipe-to-open card links, dan modal konfirmasi.
+- **Lucide React** — Ikon vektor ringan dan konsisten.
+- **qrcode.react** — Generator QR Code dinamis pada Bio Hub.
+
+### Backend, Database, Auth & Storage
+- **Supabase (PostgreSQL)** — Database relasional untuk seluruh konten CMS, pesan masuk (`messages`), dan analitik/keamanan (`website_logs`).
+- **Supabase Auth + Dual Login** — Autentikasi email/password via Supabase Auth (berdampingan dengan login admin lokal).
+- **Supabase Storage (`portfolio-assets`)** — Penyimpanan foto profil, CV PDF, thumbnail proyek, logo, dan sertifikat.
+- **Local CMS Fallback (`localStorage`)** — Fallback otomatis anti-error `401` bila Supabase belum terkonfigurasi.
+
+### Notifikasi Email & Anti-Spam
+- **EmailJS REST API** (tanpa dependensi npm tambahan) — Notifikasi pesan masuk otomatis ke email pemilik lengkap dengan template HTML ([`emailjs-template.html`](./emailjs-template.html)).
+- **Honeypot & Cooldown Rate-Limit** — Perlindungan spam bot dan pembatasan kirim ulang 30 detik pada formulir kontak.
+
+### SEO, PWA & Deployment
+- **Dynamic SEO Helper** ([`src/lib/seo.ts`](./src/lib/seo.ts)) — `canonical`, Open Graph, Twitter Card, `robots`, dan JSON-LD (`WebSite` + `Person`).
+- **Sitemap & Robots** — [`public/sitemap.xml`](./public/sitemap.xml), [`public/robots.txt`](./public/robots.txt), dan Open Graph banner [`public/OG-Banner.png`](./public/OG-Banner.png).
+- **Lightweight PWA** — [`public/manifest.webmanifest`](./public/manifest.webmanifest), Service Worker ([`public/sw.js`](./public/sw.js)), ikon `192x192` / `512x512` / `apple-touch-icon`, dan popup install ringan.
+- **Vercel** — Hosting dengan SPA rewrites & cache headers ([`vercel.json`](./vercel.json)) serta deteksi otomatis subdomain `bio.*`.
+
+---
 
 ## Fitur Utama
-1. **100% Dinamis via Admin CMS (Zero Hardcoded Content):**
-   - Seluruh teks, SEO title (`Haekal | Portofolio` & `Haekal | Official Link Hub`), status ketersediaan, animasi *typing roles*, metrik statistik, foto profil, file CV PDF, pengalaman, pendidikan, skills/ERP tools, studi kasus keuangan, sertifikasi, kontak, hingga halaman **Bio Link Hub** dikelola penuh dari database Supabase melalui `/admin`.
-2. **Halaman Bio Link Hub (`/bio` & Subdomain `bio.*`):**
-   - Desain **Modern Corporate ID Card** bertema Hijau–Putih yang ringan dan cepat di mobile.
-   - Mendukung **Save Contact (vCard `.vcf`)**, **Download CV PDF**, **QR Code Modal** multi-target (Portofolio, LinkedIn, WhatsApp, Email + Unduh PNG), kartu link **Tap / Swipe to Open** 1 baris rapi, serta **Featured Highlights Carousel** (Studi Kasus & Sertifikasi Pilihan).
-   - Otomatis menampilkan Bio Link Hub saat diakses melalui subdomain `bio.*` (misal `bio.domainanda.com`).
-3. **Siap Deploy ke Vercel:**
-   - Dilengkapi [`vercel.json`](./vercel.json), Open Graph image [`public/og-haekal.svg`](./public/og-haekal.svg), dan [`public/robots.txt`](./public/robots.txt).
+1. **100% Dinamis via Admin CMS (`/admin`):**
+   - Sidebar collapsible dengan sub-menu rapi untuk **Profil & Landing** (`Brand & SEO`, `Hero & CV`, `Metrik Utama`, `Tentang Saya`, `Judul Section`, `Kontak & Footer`) dan **Bio Hub Manager** (`Daftar Bio Links`, `ID Card & Tampilan`).
+   - **Monitoring Database & Storage Supabase** langsung di halaman Overview (`/admin`).
+   - **Website Logs & Keamanan (`/admin/logs`)** dengan KPI pengunjung, pengunjung unik, filter rentang waktu (`Hari Ini`, `7 Hari`, `30 Hari`, `Semua`), grafik 7 hari, breakdown halaman & perangkat, serta log keamanan.
+   - **Kotak Masuk Pesan (`/admin/messages`)** dengan input nomor telepon opsional & tombol **Balas via WhatsApp** otomatis (aktif bila nomor diisi, disabled bila kosong).
+   - **Modal Konfirmasi Custom** (tanpa `window.confirm` bawaan browser).
+2. **Bio Link Hub (`/bio` & Subdomain `bio.mhaekal.my.id`):**
+   - Tema emerald halftone, ID card 3D **click-anywhere to flip**, **Save Contact (vCard `.vcf`)**, **View Resume**, **QR Code Modal**, kartu link **swipe kiri/kanan untuk membuka**, dan **Featured Highlights Carousel**.
+3. **Halaman 404 Khusus:**
+   - Tampilan 404 bertema emerald dengan navigasi cepat ke Portofolio dan Bio Hub.
 
 ---
 
@@ -25,42 +58,37 @@ npm install
 Salin `.env.example` menjadi `.env`:
 ```env
 VITE_SUPABASE_URL=https://project-id-anda.supabase.co
-VITE_SUPABASE_ANON_KEY=anon-public-key-anda
-```
+VITE_SUPABASE_ANON_KEY=sb_publishable_atau_anon_key_anda
 
-### 3. Jalankan SQL Schema & Seeder di Supabase
-1. Buka **Supabase Dashboard -> SQL Editor -> New Query**.
-2. Salin seluruh isi [`supabase/schema.sql`](./supabase/schema.sql), tempelkan, lalu klik **Run**.
-   - Otomatis membuat 10 tabel (`site_profile`, `project_categories`, `projects`, `experiences`, `educations`, `skills`, `certifications`, `messages`, `bio_settings`, `bio_links`), bucket Storage `portfolio-assets`, policy RLS, serta seed data **Muhammad Haekal Syamputra** bertema Finance & Accounting.
+# Opsional — Notifikasi email pesan masuk via EmailJS
+VITE_EMAILJS_SERVICE_ID=service_xxxxxxx
+VITE_EMAILJS_TEMPLATE_ID=template_xxxxxxx
+VITE_EMAILJS_PUBLIC_KEY=xxxxxxxxxxxxxxx
+```
+> **Penting:** Gunakan **`sb_publishable_*`** (atau `anon` public key), **jangan** gunakan `sb_secret_*` / `service_role` di variabel `VITE_`.
+
+### 3. Setup Database Supabase
+- **Database baru:** Jalankan seluruh isi [`supabase/schema.sql`](./supabase/schema.sql) di **Supabase Dashboard → SQL Editor → New Query**.
+- **Database lama (sudah ada isi):** Jalankan [`supabase/migrations_add_logs_and_phone.sql`](./supabase/migrations_add_logs_and_phone.sql) untuk menambah tabel `website_logs` tanpa menghapus data yang ada.
 
 ### 4. Buat Akun Admin di Supabase Auth
-1. Buka **Supabase Dashboard -> Authentication -> Users**.
-2. Klik **Add user -> Create new user**, masukkan **Email** & **Password**, centang **Auto Confirm User**, lalu klik **Create user**.
-3. Login melalui `/login` untuk mengelola konten di `/admin` dan `/admin/bio`.
+1. Buka **Supabase Dashboard → Authentication → Users**.
+2. Klik **Add user → Create new user**, isi **Email** & **Password**, centang **Auto Confirm User**.
+3. Login melalui `/login` menggunakan tab **Supabase Auth** (atau tab **Admin Lokal**).
 
 ### 5. Menjalankan Server Development
 ```bash
 npm run dev
 ```
-- **Landing Page Portofolio:** `http://localhost:5173/`
+- **Landing Page:** `http://localhost:5173/`
 - **Bio Link Hub:** `http://localhost:5173/bio`
-- **Dashboard Admin CMS:** `http://localhost:5173/admin`
+- **Admin CMS:** `http://localhost:5173/admin`
+- **Website Logs:** `http://localhost:5173/admin/logs`
 
 ---
 
-## Panduan Deploy ke Vercel (Termasuk Subdomain `bio.*`)
-
-1. Push repository proyek ini ke **GitHub / GitLab / Bitbucket**.
-2. Buka [Vercel Dashboard](https://vercel.com/new) -> **Import Project**.
-3. Pastikan konfigurasi build Vercel terdeteksi otomatis:
-   - **Framework Preset:** `Vite`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-4. Pada bagian **Environment Variables** di Vercel, tambahkan:
-   - `VITE_SUPABASE_URL` = URL proyek Supabase Anda
-   - `VITE_SUPABASE_ANON_KEY` = Anon public key Supabase Anda
-5. Klik **Deploy**. File `vercel.json` sudah mengatur SPA rewrite sehingga rute `/bio`, `/login`, dan `/admin/*` langsung berjalan tanpa error 404.
-6. *(Opsional — Setup Subdomain `bio.*`)*:
-   - Buka **Project Settings -> Domains** di Vercel.
-   - Tambahkan domain utama Anda (misal `haekal.my.id`) **dan** subdomain `bio.haekal.my.id` ke project Vercel yang sama.
-   - Aplikasi akan otomatis mendeteksi hostname `bio.*` dan langsung menampilkan halaman **Bio Link Hub** di root subdomain tersebut!
+## Deploy ke Vercel
+1. Push repository ke GitHub/GitLab/Bitbucket dan import di [Vercel](https://vercel.com/new).
+2. Pastikan Build Command `npm run build` dan Output Directory `dist`.
+3. Tambahkan seluruh variabel `VITE_SUPABASE_*` dan `VITE_EMAILJS_*` di **Project Settings → Environment Variables**.
+4. *(Opsional)* Tambahkan domain utama (`mhaekal.my.id`) dan subdomain (`bio.mhaekal.my.id`) di **Project Settings → Domains** — aplikasi otomatis menyajikan Bio Link Hub di subdomain `bio.*`.

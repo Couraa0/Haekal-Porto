@@ -82,6 +82,7 @@ export const LandingPage: React.FC = () => {
   const [senderPhone, setSenderPhone] = useState('');
   const [subject, setSubject] = useState('');
   const [messageText, setMessageText] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
 
   const { showToast } = useToast();
@@ -172,9 +173,52 @@ export const LandingPage: React.FC = () => {
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Honeypot anti-spam trap: silently block bots without inserting or sending email
+    if (honeypot.trim().length > 0) {
+      void logWebsiteEvent({
+        eventType: 'security_alert',
+        severity: 'warning',
+        path: '/',
+        pageTitle: 'Portofolio Utama',
+        summary: 'Spam bot diblokir oleh honeypot pada form kontak',
+      });
+      setSenderName('');
+      setSenderEmail('');
+      setSenderPhone('');
+      setSubject('');
+      setMessageText('');
+      setHoneypot('');
+      showToast('success', 'Pesan terkirim!', 'Terima kasih sudah menghubungi.');
+      return;
+    }
+
     if (!senderName.trim() || !senderEmail.trim() || !subject.trim() || !messageText.trim()) {
       showToast('error', 'Form belum lengkap', 'Mohon lengkapi seluruh kolom pesan.');
       return;
+    }
+
+    if (messageText.trim().length < 5) {
+      showToast('error', 'Pesan terlalu singkat', 'Mohon tulis minimal 5 karakter pesan.');
+      return;
+    }
+
+    // Client-side rate limit (30 seconds cooldown between submissions)
+    const COOLDOWN_KEY = 'haekal_contact_last_sent_v1';
+    const COOLDOWN_MS = 30 * 1000;
+    try {
+      const lastSent = Number(window.localStorage.getItem(COOLDOWN_KEY) || '0');
+      const remaining = COOLDOWN_MS - (Date.now() - lastSent);
+      if (lastSent && remaining > 0) {
+        showToast(
+          'info',
+          'Mohon tunggu sebentar',
+          `Anda baru saja mengirim pesan. Coba lagi dalam ${Math.ceil(remaining / 1000)} detik.`
+        );
+        return;
+      }
+    } catch {
+      // Ignore storage errors
     }
 
     try {
@@ -194,6 +238,12 @@ export const LandingPage: React.FC = () => {
       });
 
       if (error) throw error;
+
+      try {
+        window.localStorage.setItem(COOLDOWN_KEY, String(Date.now()));
+      } catch {
+        // Ignore storage errors
+      }
 
       // Send email notification via EmailJS (non-blocking if EmailJS isn't configured yet)
       void sendContactEmailNotification({
@@ -1154,6 +1204,19 @@ export const LandingPage: React.FC = () => {
                     onSubmit={handleContactSubmit}
                     className="rounded-[26px] border border-slate-200/70 bg-white p-5 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.03)] space-y-4"
                   >
+                    {/* Honeypot anti-spam field — invisible to humans, traps bots */}
+                    <div className="sr-only" aria-hidden="true">
+                      <label htmlFor="contact-website">Website</label>
+                      <input
+                        id="contact-website"
+                        type="text"
+                        name="website"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={honeypot}
+                        onChange={(e) => setHoneypot(e.target.value)}
+                      />
+                    </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label

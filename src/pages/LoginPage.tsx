@@ -150,25 +150,23 @@ export const LoginPage: React.FC = () => {
                 role="tab"
                 aria-selected={method === 'local'}
                 onClick={() => handleMethodChange('local')}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-all ${
-                  method === 'local'
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-all ${method === 'local'
                     ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200/80'
                     : 'text-slate-500 hover:text-slate-800'
-                }`}
+                  }`}
               >
                 <User className="h-3.5 w-3.5 shrink-0" />
-                <span>Admin Lokal</span>
+                <span>Admin</span>
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={method === 'supabase'}
                 onClick={() => handleMethodChange('supabase')}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-all ${
-                  method === 'supabase'
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-all ${method === 'supabase'
                     ? 'bg-white text-emerald-800 shadow-xs border border-emerald-200/80'
                     : 'text-slate-500 hover:text-slate-800'
-                }`}
+                  }`}
               >
                 <Database className="h-3.5 w-3.5 shrink-0" />
                 <span>Supabase Auth</span>

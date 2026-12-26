@@ -28,6 +28,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { AdminSearchInput } from '../../components/admin/AdminUI';
 
 type LogFilter = 'all' | 'visitors' | 'security' | 'messages';
+type DateRangeFilter = 'today' | '7d' | '30d' | 'all';
 
 const EVENT_META: Record<
   WebsiteLogEventType,
@@ -83,6 +84,7 @@ export const AdminLogsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<LogFilter>('all');
+  const [dateRange, setDateRange] = useState<DateRangeFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedSql, setCopiedSql] = useState(false);
   const [usingFallback, setUsingFallback] = useState(false);
@@ -128,25 +130,39 @@ export const AdminLogsPage: React.FC = () => {
     loadLogs(false);
   }, [loadLogs]);
 
+  const rangedLogs = useMemo(() => {
+    if (dateRange === 'all') return logs;
+    const now = Date.now();
+    if (dateRange === 'today') {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      return logs.filter((l) => l.created_at.slice(0, 10) === todayKey);
+    }
+    const daysMs = (dateRange === '7d' ? 7 : 30) * 24 * 60 * 60 * 1000;
+    return logs.filter((l) => now - new Date(l.created_at).getTime() <= daysMs);
+  }, [logs, dateRange]);
+
   const metrics = useMemo(() => {
     const todayKey = new Date().toISOString().slice(0, 10);
-    const pageViews = logs.filter((l) => l.event_type === 'page_view');
-    const todayViews = pageViews.filter((l) => l.created_at.slice(0, 10) === todayKey).length;
+    const pageViews = rangedLogs.filter((l) => l.event_type === 'page_view');
+    const todayViews = logs.filter(
+      (l) => l.event_type === 'page_view' && l.created_at.slice(0, 10) === todayKey
+    ).length;
     const uniqueVisitors = new Set(pageViews.map((l) => l.visitor_id).filter(Boolean)).size;
-    const loginSuccess = logs.filter((l) => l.event_type === 'login_success').length;
-    const loginFailed = logs.filter((l) => l.event_type === 'login_failed').length;
-    const securityWarnings = logs.filter(
+    const loginSuccess = rangedLogs.filter((l) => l.event_type === 'login_success').length;
+    const loginFailed = rangedLogs.filter((l) => l.event_type === 'login_failed').length;
+    const securityWarnings = rangedLogs.filter(
       (l) => l.severity === 'warning' || l.severity === 'danger' || l.event_type === 'login_failed'
     ).length;
 
-    // 7-day traffic histogram
+    // 7-day traffic histogram (always uses last 7 days from all logs for trend context)
+    const allPageViews = logs.filter((l) => l.event_type === 'page_view');
     const days: { key: string; label: string; count: number }[] = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
       const key = d.toISOString().slice(0, 10);
       const label = d.toLocaleDateString('id-ID', { weekday: 'short' });
-      const count = pageViews.filter((l) => l.created_at.slice(0, 10) === key).length;
+      const count = allPageViews.filter((l) => l.created_at.slice(0, 10) === key).length;
       days.push({ key, label, count });
     }
     const maxDay = Math.max(1, ...days.map((d) => d.count));
@@ -181,11 +197,11 @@ export const AdminLogsPage: React.FC = () => {
       topPages,
       devices,
     };
-  }, [logs]);
+  }, [logs, rangedLogs]);
 
   const visibleLogs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return logs.filter((log) => {
+    return rangedLogs.filter((log) => {
       if (filter === 'visitors' && log.event_type !== 'page_view') return false;
       if (
         filter === 'security' &&
@@ -203,7 +219,7 @@ export const AdminLogsPage: React.FC = () => {
         log.event_type.toLowerCase().includes(q)
       );
     });
-  }, [logs, filter, searchQuery]);
+  }, [rangedLogs, filter, searchQuery]);
 
   const handleCopySql = async () => {
     try {
@@ -269,6 +285,30 @@ export const AdminLogsPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="inline-flex items-center rounded-xl border border-emerald-200 bg-[#F4FAF7] p-1 gap-0.5">
+            {(
+              [
+                { key: 'today', label: 'Hari Ini' },
+                { key: '7d', label: '7 Hari' },
+                { key: '30d', label: '30 Hari' },
+                { key: 'all', label: 'Semua' },
+              ] as const
+            ).map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                onClick={() => setDateRange(r.key)}
+                className={`min-h-[34px] rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition-colors ${
+                  dateRange === r.key
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-emerald-800'
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             onClick={() => loadLogs(true)}

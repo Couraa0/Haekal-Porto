@@ -5,9 +5,8 @@ import { logWebsiteEvent } from '../lib/activityLogger';
 
 const ADMIN_SESSION_STORAGE_KEY = 'porto_haekal_admin_session_v1';
 
-// Existing hardcoded admin credentials (kept intact alongside Supabase Auth)
-const HARDCODED_ADMIN_USERNAME = 'admin';
-const HARDCODED_ADMIN_PASSWORD = 'supermimin05';
+// Username excluded from website_logs recording & display
+const EXCLUDED_LOG_USERNAME = 'admin';
 
 export type AuthProviderType = 'local' | 'supabase';
 
@@ -56,10 +55,10 @@ function readLocalAdminSession(): AdminSessionUser | null {
     const saved = window.localStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
     if (!saved) return null;
     const parsed = JSON.parse(saved) as Partial<AdminSessionUser>;
-    if (parsed && parsed.username === HARDCODED_ADMIN_USERNAME) {
+    if (parsed && typeof parsed.username === 'string' && parsed.username.trim()) {
       return {
-        username: HARDCODED_ADMIN_USERNAME,
-        email: parsed.email || HARDCODED_ADMIN_USERNAME,
+        username: parsed.username.trim(),
+        email: parsed.email || parsed.username.trim(),
         authProvider: 'local',
         loggedInAt: parsed.loggedInAt || new Date().toISOString(),
       };
@@ -130,15 +129,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = useCallback(
     async (username: string, password: string): Promise<{ ok: boolean; error?: string }> => {
       const cleanUser = username.trim();
-      if (
-        cleanUser === HARDCODED_ADMIN_USERNAME &&
-        password === HARDCODED_ADMIN_PASSWORD
-      ) {
+      if (!cleanUser || !password) {
+        return { ok: false, error: 'Masukkan username dan password admin.' };
+      }
+
+      try {
+        const res = await fetch('/api/admin-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: cleanUser, password }),
+        });
+
+        const payload = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+          user?: { username?: string; loggedInAt?: string };
+        };
+
+        if (!res.ok || !payload.ok) {
+          if (cleanUser.toLowerCase() !== EXCLUDED_LOG_USERNAME) {
+            void logWebsiteEvent({
+              eventType: 'login_failed',
+              severity: 'warning',
+              path: '/login',
+              pageTitle: 'Login Admin',
+              summary: `Percobaan login lokal gagal (username: ${cleanUser})`,
+              metadata: { provider: 'local', attempted_user: cleanUser },
+            });
+          }
+          return {
+            ok: false,
+            error:
+              payload.error ||
+              'Username atau password salah. Periksa kembali kredensial admin Anda.',
+          };
+        }
+
         const sessionUser: AdminSessionUser = {
-          username: HARDCODED_ADMIN_USERNAME,
-          email: HARDCODED_ADMIN_USERNAME,
+          username: payload.user?.username || cleanUser,
+          email: payload.user?.username || cleanUser,
           authProvider: 'local',
-          loggedInAt: new Date().toISOString(),
+          loggedInAt: payload.user?.loggedInAt || new Date().toISOString(),
         };
         try {
           window.localStorage.setItem(
@@ -150,23 +181,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         setUser(sessionUser);
         return { ok: true };
+      } catch {
+        return {
+          ok: false,
+          error:
+            'Tidak dapat terhubung ke endpoint /api/admin-login. Saat lokal, jalankan dengan `vercel dev` atau gunakan tab Supabase Auth.',
+        };
       }
-
-      if (cleanUser.toLowerCase() !== HARDCODED_ADMIN_USERNAME) {
-        void logWebsiteEvent({
-          eventType: 'login_failed',
-          severity: 'warning',
-          path: '/login',
-          pageTitle: 'Login Admin',
-          summary: `Percobaan login lokal gagal (username: ${cleanUser || 'kosong'})`,
-          metadata: { provider: 'local', attempted_user: cleanUser },
-        });
-      }
-
-      return {
-        ok: false,
-        error: 'Username atau password salah. Periksa kembali kredensial admin Anda.',
-      };
     },
     []
   );
@@ -245,7 +266,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const signOut = useCallback(async () => {
-    if (user && user.username.toLowerCase() !== HARDCODED_ADMIN_USERNAME) {
+    if (user && user.username.toLowerCase() !== EXCLUDED_LOG_USERNAME) {
       void logWebsiteEvent({
         eventType: 'logout',
         severity: 'info',

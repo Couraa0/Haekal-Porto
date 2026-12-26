@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { ConfirmProvider } from './contexts/ConfirmContext';
@@ -18,6 +18,7 @@ import { AdminSkillsPage } from './pages/admin/AdminSkillsPage';
 import { AdminCertificationsPage } from './pages/admin/AdminCertificationsPage';
 import { AdminMessagesPage } from './pages/admin/AdminMessagesPage';
 import { AdminLogsPage } from './pages/admin/AdminLogsPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { PwaInstallPrompt } from './components/ui/PwaInstallPrompt';
 
 export const App: React.FC = () => {
@@ -58,7 +59,7 @@ export const App: React.FC = () => {
                 <Route path="logs" element={<AdminLogsPage />} />
               </Route>
 
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
             <PwaInstallPrompt />
           </BrowserRouter>
