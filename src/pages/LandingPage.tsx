@@ -26,6 +26,7 @@ import {
 import { fetchPortfolioBundle } from '../lib/portfolioApi';
 import { supabase } from '../lib/supabase';
 import { sendContactEmailNotification } from '../lib/emailjs';
+import { logWebsiteEvent, trackPageView } from '../lib/activityLogger';
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_OG_IMAGE_URL,
@@ -84,6 +85,10 @@ export const LandingPage: React.FC = () => {
   const [sendingMsg, setSendingMsg] = useState(false);
 
   const { showToast } = useToast();
+
+  useEffect(() => {
+    trackPageView('/', 'Portofolio Utama');
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -197,6 +202,15 @@ export const LandingPage: React.FC = () => {
         senderPhone: cleanPhone,
         subject: cleanSubject,
         message: cleanMessage,
+      });
+
+      void logWebsiteEvent({
+        eventType: 'contact_submit',
+        severity: 'info',
+        path: '/',
+        pageTitle: 'Portofolio Utama',
+        summary: `Pesan masuk dari ${cleanName} (${cleanSubject})`,
+        metadata: { has_phone: Boolean(cleanPhone) },
       });
 
       setSenderName('');

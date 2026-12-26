@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Activity,
   BadgeCheck,
   Briefcase,
   Calculator,
@@ -189,6 +190,15 @@ export const AdminLayout: React.FC = () => {
         badge: unreadCount,
         children: undefined as { to: string; label: string }[] | undefined,
       },
+      {
+        to: '/admin/logs',
+        label: 'Website Logs',
+        shortLabel: 'Logs',
+        desc: 'Pengunjung & keamanan',
+        icon: Activity,
+        end: false,
+        children: undefined as { to: string; label: string }[] | undefined,
+      },
     ],
     [unreadCount]
   );
@@ -215,7 +225,8 @@ export const AdminLayout: React.FC = () => {
     location.pathname.startsWith('/admin/bio') ||
     location.pathname.startsWith('/admin/experience') ||
     location.pathname.startsWith('/admin/skills') ||
-    location.pathname.startsWith('/admin/certifications');
+    location.pathname.startsWith('/admin/certifications') ||
+    location.pathname.startsWith('/admin/logs');
 
   return (
     <div className="min-h-[100dvh] bg-[#F4FAF7] flex overflow-x-clip">
@@ -223,10 +234,29 @@ export const AdminLayout: React.FC = () => {
           DESKTOP COLLAPSIBLE SIDEBAR (lg+)
       ==================================================================== */}
       <aside
-        className="hidden lg:flex flex-col shrink-0 border-r border-emerald-100 bg-white transition-all duration-200 sticky top-0 h-[100dvh]"
+        className="hidden lg:flex flex-col shrink-0 border-r border-emerald-100 bg-white transition-all duration-200 sticky top-0 h-[100dvh] z-30"
         style={{ width: collapsed ? '5rem' : '17.25rem' }}
       >
-        <div className="flex h-16 items-center justify-between border-b border-slate-100 px-4">
+        {/* Floating edge toggle button — always visible whether expanded or minimized */}
+        <button
+          type="button"
+          onClick={() => setCollapsed((c) => !c)}
+          title={collapsed ? 'Perluas sidebar' : 'Perkecil sidebar'}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="absolute -right-3.5 top-5 z-40 flex h-7 w-7 items-center justify-center rounded-full border border-emerald-200 bg-white text-slate-600 shadow-sm hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+        >
+          {collapsed ? (
+            <ChevronRight className="h-4 w-4" />
+          ) : (
+            <ChevronLeft className="h-4 w-4" />
+          )}
+        </button>
+
+        <div
+          className={`flex h-16 items-center border-b border-slate-100 ${
+            collapsed ? 'justify-center px-2' : 'justify-between px-4'
+          }`}
+        >
           <Link to="/admin" className="flex items-center gap-2.5 min-w-0">
             <FinanceBrandMark size="sm" />
             {!collapsed && (
@@ -238,19 +268,6 @@ export const AdminLayout: React.FC = () => {
               </div>
             )}
           </Link>
-
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
-            aria-label="Collapse sidebar"
-          >
-            {collapsed ? (
-              <ChevronRight className="h-4 w-4" />
-            ) : (
-              <ChevronLeft className="h-4 w-4" />
-            )}
-          </button>
         </div>
 
         <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">

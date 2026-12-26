@@ -9,6 +9,7 @@ import {
   ProjectItem,
   SiteProfile,
   SkillItem,
+  WebsiteLogItem,
 } from '../types/database';
 
 const STORAGE_KEY = 'porto_haekal_cms_fallback_v1';
@@ -25,6 +26,7 @@ export interface LocalCmsDatabase {
   skills: SkillItem[];
   certifications: CertificationItem[];
   messages: MessageItem[];
+  website_logs: WebsiteLogItem[];
 }
 
 export type CmsTableName = keyof LocalCmsDatabase;
@@ -40,6 +42,7 @@ const VALID_TABLES = new Set<string>([
   'skills',
   'certifications',
   'messages',
+  'website_logs',
 ]);
 
 export function isCmsTableName(name: string): name is CmsTableName {
@@ -475,6 +478,7 @@ function createInitialSeedDatabase(): LocalCmsDatabase {
     skills,
     certifications,
     messages,
+    website_logs: [],
   };
 }
 
@@ -510,6 +514,9 @@ export function loadLocalCmsDb(): LocalCmsDatabase {
         ? parsed.certifications
         : seed.certifications,
       messages: Array.isArray(parsed.messages) ? parsed.messages : seed.messages,
+      website_logs: Array.isArray(parsed.website_logs)
+        ? parsed.website_logs
+        : seed.website_logs,
     };
   } catch {
     return createInitialSeedDatabase();

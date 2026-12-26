@@ -148,6 +148,31 @@ export interface MessageItem {
   created_at: string;
 }
 
+export type WebsiteLogEventType =
+  | 'page_view'
+  | 'login_success'
+  | 'login_failed'
+  | 'logout'
+  | 'contact_submit'
+  | 'security_alert';
+
+export type WebsiteLogSeverity = 'info' | 'warning' | 'danger';
+
+export interface WebsiteLogItem {
+  id: string;
+  event_type: WebsiteLogEventType;
+  severity: WebsiteLogSeverity;
+  path: string;
+  page_title: string;
+  visitor_id: string;
+  device_type: 'mobile' | 'tablet' | 'desktop';
+  referrer: string;
+  user_agent: string;
+  summary: string;
+  metadata?: Record<string, unknown>;
+  created_at: string;
+}
+
 export interface BioSettings {
   id: number;
   seo_title: string;

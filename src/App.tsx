@@ -17,6 +17,7 @@ import { AdminExperiencePage } from './pages/admin/AdminExperiencePage';
 import { AdminSkillsPage } from './pages/admin/AdminSkillsPage';
 import { AdminCertificationsPage } from './pages/admin/AdminCertificationsPage';
 import { AdminMessagesPage } from './pages/admin/AdminMessagesPage';
+import { AdminLogsPage } from './pages/admin/AdminLogsPage';
 import { PwaInstallPrompt } from './components/ui/PwaInstallPrompt';
 
 export const App: React.FC = () => {
@@ -54,6 +55,7 @@ export const App: React.FC = () => {
                 <Route path="skills" element={<AdminSkillsPage />} />
                 <Route path="certifications" element={<AdminCertificationsPage />} />
                 <Route path="messages" element={<AdminMessagesPage />} />
+                <Route path="logs" element={<AdminLogsPage />} />
               </Route>
 
               <Route path="*" element={<Navigate to="/" replace />} />

@@ -32,6 +32,7 @@ const MONITORED_TABLES = [
   { name: 'skills', label: 'Skills & ERP' },
   { name: 'certifications', label: 'Sertifikasi' },
   { name: 'messages', label: 'Pesan Masuk' },
+  { name: 'website_logs', label: 'Website Logs' },
 ] as const;
 
 const STORAGE_FOLDERS: { key: StorageFolder; label: string }[] = [

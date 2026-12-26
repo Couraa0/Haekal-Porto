@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { logWebsiteEvent } from '../lib/activityLogger';
 
 const ADMIN_SESSION_STORAGE_KEY = 'porto_haekal_admin_session_v1';
 
@@ -151,6 +152,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { ok: true };
       }
 
+      if (cleanUser.toLowerCase() !== HARDCODED_ADMIN_USERNAME) {
+        void logWebsiteEvent({
+          eventType: 'login_failed',
+          severity: 'warning',
+          path: '/login',
+          pageTitle: 'Login Admin',
+          summary: `Percobaan login lokal gagal (username: ${cleanUser || 'kosong'})`,
+          metadata: { provider: 'local', attempted_user: cleanUser },
+        });
+      }
+
       return {
         ok: false,
         error: 'Username atau password salah. Periksa kembali kredensial admin Anda.',
@@ -188,6 +200,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             error.message === 'Invalid login credentials'
               ? 'Email atau password Supabase salah.'
               : error.message;
+          void logWebsiteEvent({
+            eventType: 'login_failed',
+            severity: 'warning',
+            path: '/login',
+            pageTitle: 'Login Admin',
+            summary: `Percobaan login Supabase gagal (${cleanEmail})`,
+            metadata: { provider: 'supabase', attempted_email: cleanEmail },
+          });
           return { ok: false, error: message };
         }
 
@@ -202,6 +222,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         setUser(mapSupabaseUserToSession(data.user));
+        void logWebsiteEvent({
+          eventType: 'login_success',
+          severity: 'info',
+          path: '/login',
+          pageTitle: 'Login Admin',
+          summary: `Login Supabase berhasil (${cleanEmail})`,
+          metadata: { provider: 'supabase' },
+        });
         return { ok: true };
       } catch (err) {
         return {
@@ -217,6 +245,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const signOut = useCallback(async () => {
+    if (user && user.username.toLowerCase() !== HARDCODED_ADMIN_USERNAME) {
+      void logWebsiteEvent({
+        eventType: 'logout',
+        severity: 'info',
+        path: '/admin',
+        pageTitle: 'Admin CMS',
+        summary: `Admin keluar dari dashboard (${user.email || user.username})`,
+        metadata: { provider: user.authProvider },
+      });
+    }
     try {
       window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
     } catch {
@@ -230,7 +268,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
     setUser(null);
-  }, []);
+  }, [user]);
 
   return (
     <AuthContext.Provider

@@ -1021,3 +1021,47 @@ begin
     );
   end if;
 end $$;
+-- ============================================================================
+-- TABEL: website_logs (Analitik Pengunjung & Log Keamanan Admin)
+-- ============================================================================
+create table if not exists public.website_logs (
+  id uuid primary key default gen_random_uuid(),
+  event_type text not null default 'page_view',
+  severity text not null default 'info',
+  path text not null default '/',
+  page_title text not null default '',
+  visitor_id text not null default '',
+  device_type text not null default 'desktop',
+  referrer text not null default '',
+  user_agent text not null default '',
+  summary text not null default '',
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_website_logs_created_at
+  on public.website_logs (created_at desc);
+
+create index if not exists idx_website_logs_event_created
+  on public.website_logs (event_type, created_at desc);
+
+grant all privileges on table public.website_logs to anon, authenticated;
+alter table public.website_logs enable row level security;
+
+drop policy if exists "Public can insert website_logs" on public.website_logs;
+create policy "Public can insert website_logs"
+  on public.website_logs for insert
+  to anon, authenticated
+  with check (true);
+
+drop policy if exists "Admin can read website_logs" on public.website_logs;
+create policy "Admin can read website_logs"
+  on public.website_logs for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Admin can delete website_logs" on public.website_logs;
+create policy "Admin can delete website_logs"
+  on public.website_logs for delete
+  to anon, authenticated
+  using (true);

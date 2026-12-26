@@ -27,6 +27,7 @@ import {
 import { createDefaultBioSettings, fetchBioHubBundle } from '../lib/portfolioApi';
 import { downloadVCard } from '../lib/vcard';
 import { resolvePortfolioHomeUrl } from '../lib/subdomain';
+import { trackPageView } from '../lib/activityLogger';
 import {
   BIO_SUBDOMAIN_URL,
   DEFAULT_OG_IMAGE_URL,
@@ -61,6 +62,10 @@ export const BioPage: React.FC<BioPageProps> = ({ isSubdomain = false }) => {
 
   const mainX = useMotionValue(0);
   const mainRevealOpacity = useTransform(mainX, [-84, -36, 0, 36, 84], [1, 0.75, 0, 0.75, 1]);
+
+  useEffect(() => {
+    trackPageView(isSubdomain ? 'bio.mhaekal.my.id/' : '/bio', 'Bio Link Hub');
+  }, [isSubdomain]);
 
   useEffect(() => {
     let mounted = true;
